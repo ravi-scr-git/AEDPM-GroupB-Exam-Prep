@@ -26,6 +26,7 @@
       currentIndex: 0,
       userAnswers: {}, // qIndex -> optionIdx
       flagged: {}, // qIndex -> bool
+      paletteOpen: false,
       timeRemaining: 7200, // 120 minutes in seconds
       timerInterval: null,
       submitted: false,
@@ -39,6 +40,11 @@
 
   // DOM Elements
   const el = {
+    appLayout: document.getElementById('app-layout'),
+    sidebar: document.getElementById('sidebar'),
+    sidebarBackdrop: document.getElementById('sidebar-backdrop'),
+    sidebarToggle: document.getElementById('sidebar-toggle'),
+    sidebarClose: document.getElementById('sidebar-close'),
     sidebarContent: document.getElementById('sidebar-content'),
     mainContent: document.getElementById('main-content-body'),
     searchInput: document.getElementById('sidebar-search'),
@@ -47,6 +53,35 @@
     themeToggle: document.getElementById('theme-toggle'),
     statsBadge: document.getElementById('stats-badge')
   };
+
+  const DRAWER_BREAKPOINT = 960;
+
+  function isDrawerViewport() {
+    return window.innerWidth <= DRAWER_BREAKPOINT;
+  }
+
+  function openDrawer() {
+    if (!el.sidebar) return;
+    el.sidebar.classList.add('open');
+    el.sidebarBackdrop?.classList.add('visible');
+    el.sidebarToggle?.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeDrawer() {
+    if (!el.sidebar) return;
+    el.sidebar.classList.remove('open');
+    el.sidebarBackdrop?.classList.remove('visible');
+    el.sidebarToggle?.setAttribute('aria-expanded', 'false');
+  }
+
+  function syncToggleAria() {
+    if (!el.sidebarToggle) return;
+    if (isDrawerViewport()) {
+      el.sidebarToggle.setAttribute('aria-expanded', el.sidebar?.classList.contains('open') ? 'true' : 'false');
+    } else {
+      el.sidebarToggle.setAttribute('aria-expanded', el.appLayout?.classList.contains('sidebar-collapsed') ? 'false' : 'true');
+    }
+  }
 
   // Helper: Save State
   function saveStorage() {
@@ -70,11 +105,47 @@
 
   // --- EVENT LISTENERS ---
   function setupEventListeners() {
+    // Sidebar Toggle (Drawer on Mobile/Tablet, Collapse on Desktop)
+    el.sidebarToggle?.addEventListener('click', () => {
+      if (isDrawerViewport()) {
+        if (el.sidebar?.classList.contains('open')) {
+          closeDrawer();
+        } else {
+          openDrawer();
+        }
+      } else {
+        el.appLayout?.classList.toggle('sidebar-collapsed');
+        syncToggleAria();
+      }
+    });
+
+    el.sidebarClose?.addEventListener('click', closeDrawer);
+    el.sidebarBackdrop?.addEventListener('click', closeDrawer);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isDrawerViewport() && el.sidebar?.classList.contains('open')) {
+        closeDrawer();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (!isDrawerViewport()) {
+        closeDrawer();
+      }
+      syncToggleAria();
+    });
+
+    syncToggleAria();
+
     // Section Tabs
     el.sectionTabs.forEach(btn => {
       btn.addEventListener('click', () => {
-        el.sectionTabs.forEach(b => b.classList.remove('active'));
+        el.sectionTabs.forEach(b => {
+          b.classList.remove('active');
+          b.setAttribute('aria-selected', 'false');
+        });
         btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
         state.currentSection = btn.dataset.section;
         renderSidebar();
       });
@@ -86,6 +157,7 @@
         el.viewButtons.forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         state.currentView = btn.dataset.view;
+        btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
         renderMainView();
       });
     });
@@ -164,6 +236,9 @@
         });
         renderSidebar();
         renderMainView();
+        if (isDrawerViewport()) {
+          closeDrawer();
+        }
       });
     });
   }
@@ -171,6 +246,7 @@
   // --- RENDER MAIN VIEW ROUTER ---
   function renderMainView() {
     if (!el.mainContent) return;
+    el.mainContent.scrollTop = 0;
 
     switch (state.currentView) {
       case 'notes':
@@ -204,6 +280,10 @@
     const isBookmarked = state.completedTopics.includes(topic.id);
     const relatedQuestions = state.questions.filter(q => q.topic_id === topic.id);
 
+    const currentIdx = state.topics.findIndex(t => t.id === topic.id);
+    const prevTopic = currentIdx > 0 ? state.topics[currentIdx - 1] : null;
+    const nextTopic = currentIdx >= 0 && currentIdx < state.topics.length - 1 ? state.topics[currentIdx + 1] : null;
+
     let html = `
       <div class="topic-header-card">
         <div class="topic-meta">
@@ -213,7 +293,7 @@
         <h1 class="topic-title">${topic.title}</h1>
         ${topic.subtitle ? `<div class="topic-subtitle">${topic.subtitle}</div>` : ''}
         
-        <div style="margin-top: 1rem; display: flex; gap: 0.75rem;">
+        <div class="topic-header-actions">
           <button class="btn-primary" id="btn-practice-this-topic">
             Practice ${relatedQuestions.length} Topic MCQs
           </button>
@@ -225,7 +305,7 @@
 
       <!-- Statutory Paras and Rules -->
       ${topic.statutory_paras_and_rules && topic.statutory_paras_and_rules.length > 0 ? `
-        <div style="background: rgba(56, 189, 248, 0.08); border-left: 4px solid var(--accent); padding: 1.25rem; border-radius: 6px; margin-bottom: 1.25rem;">
+        <div class="statutory-box">
           <div style="font-weight: 700; color: var(--accent); font-size: 0.95rem; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.5rem;">
             <span>📜</span> ORIGINAL MANUAL PARAS &amp; STATUTORY CODES
           </div>
@@ -237,11 +317,11 @@
 
       <!-- Historical Roots, Pioneers & Evolution -->
       ${topic.roots_and_evolution ? `
-        <div style="background: var(--bg-card); border: 1px solid var(--border); padding: 1.25rem; border-radius: var(--radius); margin-bottom: 1.25rem;">
+        <div class="info-section-card">
           <div style="font-weight: 700; color: var(--warning); font-size: 0.95rem; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
             <span>🏛️</span> HISTORICAL ROOTS, PIONEERS &amp; EVOLUTION
           </div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; font-size: 0.88rem; margin-bottom: 0.75rem;">
+          <div class="responsive-grid-240" style="font-size: 0.88rem; margin-bottom: 0.75rem;">
             <div style="background: var(--bg-tertiary); padding: 0.75rem; border-radius: 6px;">
               <span style="color: var(--text-muted); display: block; font-size: 0.75rem; text-transform: uppercase;">Origin / Founding Year</span>
               <strong style="color: var(--text-primary);">${topic.roots_and_evolution.origin_year || 'N/A'}</strong>
@@ -270,13 +350,13 @@
 
       <!-- Language Tutorials & Reference Portals -->
       ${topic.language_tutorials_and_references && topic.language_tutorials_and_references.length > 0 ? `
-        <div style="background: var(--bg-card); border: 1px solid var(--border); padding: 1.25rem; border-radius: var(--radius); margin-bottom: 1.25rem;">
+        <div class="info-section-card">
           <div style="font-weight: 700; color: var(--success); font-size: 0.95rem; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
             <span>💻</span> AUTHORITATIVE LANGUAGE TUTORIALS &amp; OFFICIAL DOCUMENTATION
           </div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.75rem;">
+          <div class="responsive-grid-280">
             ${topic.language_tutorials_and_references.map(lt => `
-              <div style="background: var(--bg-tertiary); padding: 0.85rem; border-radius: 6px; border-left: 3px solid var(--success);">
+              <div style="background: var(--bg-tertiary); padding: 0.85rem; border-radius: 6px; border-left: 3px solid var(--success); overflow-wrap: anywhere;">
                 <strong style="color: var(--text-primary); font-size: 0.95rem;">${lt.language || lt.technology}</strong>
                 <div style="font-size: 0.78rem; color: var(--text-muted); margin: 0.2rem 0;">Standard: ${lt.standard}</div>
                 <div style="margin-top: 0.4rem; font-size: 0.82rem;">
@@ -296,15 +376,15 @@
 
       <!-- Syllabus External Links Comprehensive Audit -->
       ${topic.syllabus_links_audit && topic.syllabus_links_audit.length > 0 ? `
-        <div style="background: var(--bg-card); border: 1px solid var(--border); padding: 1.25rem; border-radius: var(--radius); margin-bottom: 1.25rem;">
+        <div class="info-section-card">
           <div style="font-weight: 700; color: var(--purple); font-size: 0.95rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
             <span>🔍</span> SYLLABUS EXTERNAL LINKS EVALUATION &amp; MIGRATION AUDIT
           </div>
           <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
             Evaluation of links from pages 7–10 of the official Railway Board syllabus document. Deprecated, acquired, and defunct references have been audited and updated to current authoritative standards.
           </p>
-          <div style="overflow-x: auto;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
+          <div class="table-scroll-wrap">
+            <table style="width: 100%; min-width: 600px; border-collapse: collapse; font-size: 0.84rem;">
               <thead>
                 <tr style="background: var(--bg-tertiary); color: var(--text-primary); text-align: left;">
                   <th style="padding: 0.6rem; border: 1px solid var(--border);">Syllabus Topic</th>
@@ -376,6 +456,15 @@
       <div class="notes-prose">
         ${formatMarkdown(topic.detailed_notes)}
       </div>
+
+      <div class="topic-footer-nav">
+        <button class="btn-secondary" id="btn-prev-topic" ${!prevTopic ? 'disabled' : ''}>
+          ← ${prevTopic ? escapeHtml(prevTopic.title) : 'Start of Syllabus'}
+        </button>
+        <button class="btn-secondary" id="btn-next-topic" ${!nextTopic ? 'disabled' : ''}>
+          ${nextTopic ? escapeHtml(nextTopic.title) : 'End of Syllabus'} →
+        </button>
+      </div>
     `;
 
     el.mainContent.innerHTML = html;
@@ -398,16 +487,32 @@
       renderSidebar();
       renderTopicNotes();
     });
+
+    if (prevTopic) {
+      document.getElementById('btn-prev-topic')?.addEventListener('click', () => {
+        state.currentTopicId = prevTopic.id;
+        renderSidebar();
+        renderMainView();
+      });
+    }
+
+    if (nextTopic) {
+      document.getElementById('btn-next-topic')?.addEventListener('click', () => {
+        state.currentTopicId = nextTopic.id;
+        renderSidebar();
+        renderMainView();
+      });
+    }
   }
 
   // --- VIEW 2: MIND MAPS & DESIGN FLOWS ---
   function renderMindMapsView() {
     let html = `
-      <div style="margin-bottom: 2rem;">
-        <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.5rem;">
+      <div class="page-intro-header">
+        <h1 class="page-intro-title">
           Interactive Mind Maps, Memory Maps &amp; Design Flows
         </h1>
-        <p style="color: var(--text-secondary); font-size: 0.95rem;">
+        <p class="page-intro-subtitle">
           Visual architectural diagrams, OS process memory maps, and statutory railway workflows mandated for Group-B AEDPM.
         </p>
       </div>
@@ -418,14 +523,15 @@
         <div class="flow-card">
           <div class="flow-card-header">
             <span class="tag-section">${map.category}</span>
-            <h2 style="font-size: 1.3rem; margin: 0.4rem 0; color: var(--accent);">${map.title}</h2>
+            <h2 style="font-size: 1.22rem; margin: 0.45rem 0; color: var(--accent);">${map.title}</h2>
             <p style="color: var(--text-secondary); font-size: 0.9rem;">${map.description}</p>
           </div>
-          <div style="overflow-x: auto; margin: 1rem 0;">
+          <div class="flow-svg-hint">↔ Swipe horizontally to view full diagram</div>
+          <div class="flow-svg-scroll">
             ${map.svg}
           </div>
           ${map.details && map.details.length > 0 ? `
-            <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 6px; font-size: 0.88rem;">
+            <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; font-size: 0.88rem;">
               <strong style="color: var(--accent); display: block; margin-bottom: 0.4rem;">Architectural Breakdown &amp; Exam Notes:</strong>
               <ul style="padding-left: 1.25rem; color: var(--text-secondary);">
                 ${map.details.map(d => `<li>${d}</li>`).join('')}
@@ -449,17 +555,17 @@
     const currentTopicObj = state.topics.find(t => t.id === state.practiceFilterTopic);
 
     let html = `
-      <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+      <div class="practice-toolbar">
         <div>
-          <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--text-primary);">
+          <h1 class="page-intro-title">
             Practice Question Bank
           </h1>
-          <p style="color: var(--text-secondary); font-size: 0.9rem;">
+          <p class="page-intro-subtitle">
             Displaying ${questionsToDisplay.length} questions ${currentTopicObj ? `for <strong>${currentTopicObj.title}</strong>` : '(All Topics)'}
           </p>
         </div>
-        <div style="display: flex; gap: 0.5rem;">
-          <select id="practice-topic-selector" style="background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border); padding: 0.5rem; border-radius: 6px; font-size: 0.85rem;">
+        <div class="practice-select-wrap">
+          <select id="practice-topic-selector" class="practice-topic-select" aria-label="Filter practice questions by topic">
             <option value="all">All Topics (${state.questions.length} MCQs)</option>
             ${state.topics.map(t => `
               <option value="${t.id}" ${t.id === state.practiceFilterTopic ? 'selected' : ''}>
@@ -552,17 +658,17 @@
 
   function renderExamWelcome() {
     el.mainContent.innerHTML = `
-      <div style="max-width: 800px; margin: 2rem auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 2.5rem;">
-        <h1 style="color: var(--accent); font-size: 1.8rem; margin-bottom: 1rem; text-align: center;">
+      <div class="exam-welcome-card">
+        <h1 style="color: var(--accent); font-size: clamp(1.35rem, 2.5vw, 1.8rem); margin-bottom: 0.85rem; text-align: center;">
           Railway Group 'B' Centralized CBT Simulator
         </h1>
         <p style="color: var(--text-secondary); margin-bottom: 1.5rem; text-align: center;">
           Simulates the official Railway Board CBT/TBT for Miscellaneous Cadre AEDPM (Common Vacancy Cycle 2027-2028).
         </p>
 
-        <div style="background: var(--bg-primary); padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 2rem;">
-          <h3 style="color: var(--text-primary); margin-bottom: 0.75rem;">Official CBT Rules &amp; Scheme of Marking:</h3>
-          <ul style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.8; padding-left: 1.5rem;">
+        <div style="background: var(--bg-primary); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 1.75rem;">
+          <h3 style="color: var(--text-primary); margin-bottom: 0.75rem; font-size: 1.02rem;">Official CBT Rules &amp; Scheme of Marking:</h3>
+          <ul style="color: var(--text-secondary); font-size: 0.92rem; line-height: 1.75; padding-left: 1.35rem;">
             <li><strong>Total Questions:</strong> 100 Multiple Choice Questions (randomized across all syllabus sections).</li>
             <li><strong>Total Time:</strong> 120 Minutes (2 Hours).</li>
             <li><strong>Marking Scheme:</strong> +1.0 Mark for each correct answer.</li>
@@ -573,7 +679,7 @@
         </div>
 
         <div style="text-align: center;">
-          <button class="btn-primary" id="btn-start-exam" style="font-size: 1.1rem; padding: 0.85rem 2.5rem;">
+          <button class="btn-primary" id="btn-start-exam" style="font-size: 1.02rem; padding: 0.85rem 2rem; width: min(100%, 340px);">
             Start 100-Question Mock Test
           </button>
         </div>
@@ -592,6 +698,7 @@
     state.exam.currentIndex = 0;
     state.exam.userAnswers = {};
     state.exam.flagged = {};
+    state.exam.paletteOpen = false;
     state.exam.timeRemaining = 7200; // 120 mins
 
     if (state.exam.timerInterval) clearInterval(state.exam.timerInterval);
@@ -619,21 +726,22 @@
     const qIndex = state.exam.currentIndex;
     const currentQ = state.exam.questions[qIndex];
     const userSelected = state.exam.userAnswers[qIndex];
+    const answeredCount = Object.keys(state.exam.userAnswers).length;
 
     const html = `
       <div class="exam-layout">
         <!-- Main Question Area -->
         <div class="exam-main">
-          <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">
+          <div class="exam-q-header">
             <span style="font-weight: 700; color: var(--accent);">Question ${qIndex + 1} of 100</span>
-            <span style="color: var(--text-muted); font-size: 0.85rem;">${currentQ.section} (${currentQ.page})</span>
+            <span style="color: var(--text-muted); font-size: 0.84rem;">${currentQ.section} (${currentQ.page})</span>
           </div>
 
-          <div style="font-size: 1.15rem; font-weight: 600; color: var(--text-primary); margin-bottom: 1.5rem;">
+          <div style="font-size: clamp(1rem, 1.8vw, 1.15rem); font-weight: 600; color: var(--text-primary); margin-bottom: 1.35rem; line-height: 1.55;">
             ${escapeHtml(currentQ.question)}
           </div>
 
-          <div class="options-grid" style="margin-bottom: 2rem;">
+          <div class="options-grid" style="margin-bottom: 1.75rem;">
             ${currentQ.options.map((opt, optIdx) => `
               <button class="option-btn ${userSelected === optIdx ? 'selected-correct' : ''}" data-opt="${optIdx}">
                 <strong>${String.fromCharCode(65 + optIdx)}.</strong> ${escapeHtml(opt)}
@@ -641,16 +749,16 @@
             `).join('')}
           </div>
 
-          <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 1rem;">
-            <div style="display: flex; gap: 0.5rem;">
+          <div class="exam-actions-bar">
+            <div class="exam-actions-group">
               <button class="btn-secondary" id="btn-exam-prev" ${qIndex === 0 ? 'disabled' : ''}>Previous</button>
               <button class="btn-primary" id="btn-exam-next" ${qIndex === 99 ? 'disabled' : ''}>Next</button>
             </div>
-            <div style="display: flex; gap: 0.5rem;">
+            <div class="exam-actions-group">
               <button class="btn-secondary" id="btn-exam-flag">
                 ${state.exam.flagged[qIndex] ? 'Unmark Review' : 'Mark for Review'}
               </button>
-              <button class="btn-primary" id="btn-exam-submit" style="background: var(--danger);">
+              <button class="btn-primary" id="btn-exam-submit" style="background: var(--danger); border-color: var(--danger);">
                 Submit CBT Test
               </button>
             </div>
@@ -659,18 +767,26 @@
 
         <!-- Sidebar Palette -->
         <div class="exam-sidebar">
-          <div class="timer-box" id="exam-timer">120:00</div>
-          <div style="font-size: 0.85rem; font-weight: bold; margin-bottom: 0.5rem; color: var(--text-secondary);">
-            Question Palette
+          <div class="exam-sidebar-top">
+            <div class="timer-box" id="exam-timer">120:00</div>
+            <button class="btn-secondary palette-toggle-btn" id="btn-toggle-palette" type="button" aria-expanded="${state.exam.paletteOpen ? 'true' : 'false'}">
+              <span>${state.exam.paletteOpen ? 'Hide Palette ▲' : 'Palette ▼'}</span>
+              <span style="font-size:0.78rem; color:var(--accent);">(${answeredCount}/100)</span>
+            </button>
           </div>
-          <div class="palette-grid">
-            ${state.exam.questions.map((_, i) => {
-              let pClass = '';
-              if (i === qIndex) pClass += ' active';
-              if (state.exam.userAnswers[i] !== undefined) pClass += ' answered';
-              if (state.exam.flagged[i]) pClass += ' flagged';
-              return `<button class="palette-btn ${pClass}" data-idx="${i}">${i + 1}</button>`;
-            }).join('')}
+          <div class="exam-palette-panel ${state.exam.paletteOpen ? 'open' : ''}">
+            <div style="font-size: 0.85rem; font-weight: bold; margin-bottom: 0.5rem; color: var(--text-secondary);">
+              Question Palette (${answeredCount}/100 Answered)
+            </div>
+            <div class="palette-grid">
+              ${state.exam.questions.map((_, i) => {
+                let pClass = '';
+                if (i === qIndex) pClass += ' active';
+                if (state.exam.userAnswers[i] !== undefined) pClass += ' answered';
+                if (state.exam.flagged[i]) pClass += ' flagged';
+                return `<button class="palette-btn ${pClass}" data-idx="${i}">${i + 1}</button>`;
+              }).join('')}
+            </div>
           </div>
         </div>
       </div>
@@ -680,6 +796,10 @@
     updateExamTimerDisplay();
 
     // Event handlers for active exam
+    document.getElementById('btn-toggle-palette')?.addEventListener('click', () => {
+      state.exam.paletteOpen = !state.exam.paletteOpen;
+      renderActiveExamScreen();
+    });
     el.mainContent.querySelectorAll('.option-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         state.exam.userAnswers[qIndex] = parseInt(btn.dataset.opt, 10);
@@ -758,28 +878,28 @@
     const isPassed = parseFloat(sc.totalMarks) >= 60.0;
 
     let html = `
-      <div style="max-width: 850px; margin: 1.5rem auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem;">
-        <h1 style="color: var(--accent); text-align: center; margin-bottom: 0.5rem;">CBT Exam Results</h1>
-        <div style="text-align: center; font-size: 1.5rem; font-weight: 800; color: ${isPassed ? 'var(--success)' : 'var(--danger)'}; margin-bottom: 1.5rem;">
+      <div class="exam-results-card">
+        <h1 style="color: var(--accent); text-align: center; margin-bottom: 0.5rem; font-size: clamp(1.35rem, 2.5vw, 1.8rem);">CBT Exam Results</h1>
+        <div style="text-align: center; font-size: clamp(1.1rem, 2.2vw, 1.5rem); font-weight: 800; color: ${isPassed ? 'var(--success)' : 'var(--danger)'}; margin-bottom: 1.5rem;">
           ${isPassed ? 'QUALIFIED (>= 60%)' : 'DID NOT QUALIFY (< 60%)'}
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem;">
-          <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px; text-align: center;">
-            <div style="color: var(--text-muted); font-size: 0.8rem;">TOTAL MARKS</div>
-            <div style="font-size: 1.6rem; font-weight: bold; color: var(--accent);">${sc.totalMarks} / 100</div>
+        <div class="exam-stats-grid">
+          <div class="exam-stat-tile">
+            <div style="color: var(--text-muted); font-size: 0.78rem;">TOTAL MARKS</div>
+            <div style="font-size: clamp(1.25rem, 2.5vw, 1.6rem); font-weight: bold; color: var(--accent);">${sc.totalMarks} / 100</div>
           </div>
-          <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px; text-align: center;">
-            <div style="color: var(--text-muted); font-size: 0.8rem;">CORRECT (+1.0)</div>
-            <div style="font-size: 1.6rem; font-weight: bold; color: var(--success);">${sc.correct}</div>
+          <div class="exam-stat-tile">
+            <div style="color: var(--text-muted); font-size: 0.78rem;">CORRECT (+1.0)</div>
+            <div style="font-size: clamp(1.25rem, 2.5vw, 1.6rem); font-weight: bold; color: var(--success);">${sc.correct}</div>
           </div>
-          <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px; text-align: center;">
-            <div style="color: var(--text-muted); font-size: 0.8rem;">WRONG (-0.33)</div>
-            <div style="font-size: 1.6rem; font-weight: bold; color: var(--danger);">${sc.wrong}</div>
+          <div class="exam-stat-tile">
+            <div style="color: var(--text-muted); font-size: 0.78rem;">WRONG (-0.33)</div>
+            <div style="font-size: clamp(1.25rem, 2.5vw, 1.6rem); font-weight: bold; color: var(--danger);">${sc.wrong}</div>
           </div>
-          <div style="background: var(--bg-primary); padding: 1rem; border-radius: 8px; text-align: center;">
-            <div style="color: var(--text-muted); font-size: 0.8rem;">UNATTEMPTED</div>
-            <div style="font-size: 1.6rem; font-weight: bold; color: var(--text-secondary);">${sc.unattempted}</div>
+          <div class="exam-stat-tile">
+            <div style="color: var(--text-muted); font-size: 0.78rem;">UNATTEMPTED</div>
+            <div style="font-size: clamp(1.25rem, 2.5vw, 1.6rem); font-weight: bold; color: var(--text-secondary);">${sc.unattempted}</div>
           </div>
         </div>
 
@@ -890,28 +1010,28 @@
     ];
 
     let html = `
-      <div style="margin-bottom: 2rem;">
-        <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.5rem;">
+      <div class="page-intro-header">
+        <h1 class="page-intro-title">
           Deprecated vs Modern Technology &amp; Rules Matrix
         </h1>
-        <p style="color: var(--text-secondary); font-size: 0.95rem;">
+        <p class="page-intro-subtitle">
           Mandatory evaluation comparing outdated syllabus technologies with current Railway &amp; Industry benchmarks.
         </p>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 1.25rem;">
         ${comparisons.map(item => `
-          <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem;">
-            <div style="font-weight: 700; color: var(--accent); font-size: 1.1rem; margin-bottom: 0.75rem;">
+          <div class="matrix-card">
+            <div style="font-weight: 700; color: var(--accent); font-size: 1.08rem; margin-bottom: 0.75rem;">
               ${item.domain}
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem;">
-              <div style="background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); padding: 0.85rem; border-radius: 4px;">
-                <strong style="color: var(--danger); font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">DEPRECATED / OUTDATED:</strong>
+            <div class="matrix-comparison-grid">
+              <div style="background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); padding: 0.85rem; border-radius: 6px;">
+                <strong style="color: var(--danger); font-size: 0.83rem; display: block; margin-bottom: 0.25rem;">DEPRECATED / OUTDATED:</strong>
                 <span style="font-size: 0.9rem; color: var(--text-primary);">${item.deprecated}</span>
               </div>
-              <div style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid var(--success); padding: 0.85rem; border-radius: 4px;">
-                <strong style="color: var(--success); font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">CURRENT ENTERPRISE STANDARD:</strong>
+              <div style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid var(--success); padding: 0.85rem; border-radius: 6px;">
+                <strong style="color: var(--success); font-size: 0.83rem; display: block; margin-bottom: 0.25rem;">CURRENT ENTERPRISE STANDARD:</strong>
                 <span style="font-size: 0.9rem; color: var(--text-primary);">${item.modern}</span>
               </div>
             </div>
@@ -944,24 +1064,24 @@
     const card = flashcards[state.flashcardIndex % flashcards.length];
 
     let html = `
-      <div style="max-width: 650px; margin: 3rem auto; text-align: center;">
-        <h1 style="color: var(--accent); font-size: 1.6rem; margin-bottom: 0.5rem;">
+      <div class="flashcard-wrapper">
+        <h1 class="page-intro-title" style="color: var(--accent);">
           Flashcards Rapid Revision Mode
         </h1>
-        <p style="color: var(--text-secondary); margin-bottom: 2rem;">
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
           Card ${state.flashcardIndex + 1} of ${flashcards.length}
         </p>
 
-        <div id="flashcard-box" style="background: var(--bg-card); border: 2px solid var(--accent); border-radius: 12px; min-height: 250px; display: flex; align-items: center; justify-content: center; padding: 2.5rem; cursor: pointer; transition: transform 0.2s; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);">
-          <div style="font-size: 1.25rem; font-weight: 600; color: ${state.flashcardFlipped ? 'var(--success)' : 'var(--text-primary)'};">
+        <div id="flashcard-box" class="flashcard-box" role="button" tabindex="0" aria-label="Flip flashcard">
+          <div style="font-size: clamp(1.05rem, 2.2vw, 1.25rem); font-weight: 600; color: ${state.flashcardFlipped ? 'var(--success)' : 'var(--text-primary)'};">
             ${state.flashcardFlipped ? card.a : card.q}
             <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 1rem; font-weight: normal;">
-              ${state.flashcardFlipped ? '(Click to see Question)' : '(Click to reveal Answer)'}
+              ${state.flashcardFlipped ? '(Tap / Click to see Question)' : '(Tap / Click to reveal Answer)'}
             </div>
           </div>
         </div>
 
-        <div style="display: flex; justify-content: center; gap: 1rem; margin-top: 2rem;">
+        <div class="flashcard-controls">
           <button class="btn-secondary" id="btn-fc-prev">Previous Card</button>
           <button class="btn-primary" id="btn-fc-flip">Flip Card</button>
           <button class="btn-secondary" id="btn-fc-next">Next Card</button>
@@ -975,6 +1095,13 @@
     box?.addEventListener('click', () => {
       state.flashcardFlipped = !state.flashcardFlipped;
       renderFlashcards();
+    });
+    box?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        state.flashcardFlipped = !state.flashcardFlipped;
+        renderFlashcards();
+      }
     });
 
     document.getElementById('btn-fc-flip')?.addEventListener('click', () => {
@@ -1062,7 +1189,7 @@
         tableBuffer.push(rowHtml);
       } else {
         if (inTable) {
-          newLines.push('<div style="overflow-x:auto;margin:1.2rem 0;"><table style="width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border);border-radius:6px;font-size:0.88rem;">' + tableBuffer.join('') + '</table></div>');
+          newLines.push('<div class="table-scroll-wrap" style="margin:1.2rem 0;"><table style="width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border);border-radius:6px;font-size:0.88rem;">' + tableBuffer.join('') + '</table></div>');
           inTable = false;
           tableBuffer = [];
         }
@@ -1070,7 +1197,7 @@
       }
     }
     if (inTable) {
-      newLines.push('<div style="overflow-x:auto;margin:1.2rem 0;"><table style="width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border);border-radius:6px;font-size:0.88rem;">' + tableBuffer.join('') + '</table></div>');
+      newLines.push('<div class="table-scroll-wrap" style="margin:1.2rem 0;"><table style="width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border);border-radius:6px;font-size:0.88rem;">' + tableBuffer.join('') + '</table></div>');
     }
     
     res = newLines.join('\n');

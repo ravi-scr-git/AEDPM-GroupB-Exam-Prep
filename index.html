@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>AEDPM Group-B Exam Preparation Portal | Indian Railways</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22><text y=%2222%22 font-size=%2220%22>🚂</text></svg>">
@@ -10,8 +10,11 @@
 <body data-theme="dark">
 
   <div id="app-layout">
+    <!-- Mobile/Tablet Drawer Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
     <!-- Sidebar Navigation -->
-    <aside id="sidebar">
+    <aside id="sidebar" aria-label="Syllabus Topics Navigation">
       <div class="sidebar-header">
         <div>
           <div class="sidebar-brand">
@@ -19,19 +22,22 @@
           </div>
           <span class="badge-cycle">CBT/TBT Cycle 2027–2028</span>
         </div>
+        <button class="btn-icon sidebar-close-btn" id="sidebar-close" aria-label="Close topics menu" title="Close Menu">
+          ✕
+        </button>
       </div>
 
       <!-- Section Navigation Tabs -->
-      <div class="nav-tabs">
-        <button class="nav-tab-btn active" data-section="all">All</button>
-        <button class="nav-tab-btn" data-section="Establishment Rules">Estt</button>
-        <button class="nav-tab-btn" data-section="Financial Rules">Finance</button>
-        <button class="nav-tab-btn" data-section="Technical Subject">Technical</button>
+      <div class="nav-tabs" role="tablist" aria-label="Syllabus Sections">
+        <button class="nav-tab-btn active" data-section="all" role="tab" aria-selected="true">All</button>
+        <button class="nav-tab-btn" data-section="Establishment Rules" role="tab" aria-selected="false">Estt</button>
+        <button class="nav-tab-btn" data-section="Financial Rules" role="tab" aria-selected="false">Finance</button>
+        <button class="nav-tab-btn" data-section="Technical Subject" role="tab" aria-selected="false">Technical</button>
       </div>
 
       <!-- Live Search -->
       <div class="sidebar-search-box">
-        <input type="text" id="sidebar-search" class="search-input" placeholder="🔍 Search syllabus &amp; rules...">
+        <input type="search" id="sidebar-search" class="search-input" placeholder="🔍 Search syllabus &amp; rules..." aria-label="Search syllabus and rules">
       </div>
 
       <!-- Topic List Scrollable -->
@@ -44,35 +50,47 @@
     <main id="main-view">
       <!-- Top Application Header Bar -->
       <header class="top-bar">
-        <div class="view-modes">
-          <button class="view-btn active" data-view="notes">
-            <span>📖</span> Study Notes
-          </button>
-          <button class="view-btn" data-view="mindmaps">
-            <span>🗺️</span> Mind Maps &amp; Flows
-          </button>
-          <button class="view-btn" data-view="practice">
-            <span>✍️</span> Practice MCQs
-          </button>
-          <button class="view-btn" data-view="exam">
-            <span>⏱️</span> CBT Simulator
-          </button>
-          <button class="view-btn" data-view="matrix">
-            <span>⚡</span> Deprecated vs Modern
-          </button>
-          <button class="view-btn" data-view="flashcards">
-            <span>📇</span> Flashcards
-          </button>
+        <div class="top-bar-primary">
+          <div class="top-bar-left">
+            <button class="btn-icon menu-toggle-btn" id="sidebar-toggle" aria-label="Toggle syllabus navigation" aria-expanded="false" aria-controls="sidebar" title="Toggle Topics Sidebar">
+              ☰
+            </button>
+            <div class="mobile-brand" aria-hidden="true">
+              <span>🚂</span>
+              <span class="mobile-brand-text">AEDPM Prep</span>
+            </div>
+          </div>
+
+          <div class="top-actions">
+            <span id="stats-badge" class="stats-badge">
+              1220 MCQs | 47 Topics
+            </span>
+            <button class="btn-icon" id="theme-toggle" aria-label="Toggle Dark/Light Mode" title="Toggle Dark/Light Mode">
+              🌓
+            </button>
+          </div>
         </div>
 
-        <div class="top-actions">
-          <span id="stats-badge" style="font-size:0.8rem; font-weight:700; color:var(--accent); background:var(--bg-tertiary); padding:0.35rem 0.75rem; border-radius:20px;">
-            1220 MCQs | 47 Topics
-          </span>
-          <button class="btn-icon" id="theme-toggle" title="Toggle Dark/Light Mode">
-            🌓
+        <nav class="view-modes" aria-label="Study Modes">
+          <button class="view-btn active" data-view="notes">
+            <span class="view-icon">📖</span><span class="view-label">Study Notes</span>
           </button>
-        </div>
+          <button class="view-btn" data-view="mindmaps">
+            <span class="view-icon">🗺️</span><span class="view-label">Mind Maps &amp; Flows</span>
+          </button>
+          <button class="view-btn" data-view="practice">
+            <span class="view-icon">✍️</span><span class="view-label">Practice MCQs</span>
+          </button>
+          <button class="view-btn" data-view="exam">
+            <span class="view-icon">⏱️</span><span class="view-label">CBT Simulator</span>
+          </button>
+          <button class="view-btn" data-view="matrix">
+            <span class="view-icon">⚡</span><span class="view-label">Deprecated vs Modern</span>
+          </button>
+          <button class="view-btn" data-view="flashcards">
+            <span class="view-icon">📇</span><span class="view-label">Flashcards</span>
+          </button>
+        </nav>
       </header>
 
       <!-- Dynamic Content Body -->
