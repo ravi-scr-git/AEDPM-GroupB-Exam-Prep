@@ -4,6 +4,7 @@
   --bg-secondary: #1e293b;
   --bg-tertiary: #334155;
   --bg-card: #1e293b;
+  --bg-code: #090d16;
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
@@ -13,6 +14,7 @@
   --success: #10b981;
   --warning: #f59e0b;
   --danger: #ef4444;
+  --purple: #a855f7;
   --border: #334155;
   --sidebar-w: 320px;
   --radius: 10px;
@@ -25,12 +27,17 @@
   --bg-secondary: #ffffff;
   --bg-tertiary: #f1f5f9;
   --bg-card: #ffffff;
+  --bg-code: #f1f5f9;
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --text-muted: #94a3b8;
+  --text-muted: #64748b;
   --accent: #0284c7;
   --accent-hover: #0369a1;
   --accent-glow: rgba(2, 132, 199, 0.1);
+  --success: #047857;
+  --warning: #b45309;
+  --danger: #dc2626;
+  --purple: #7e22ce;
   --border: #e2e8f0;
 }
 
@@ -371,7 +378,8 @@ body {
 }
 
 .notes-prose pre {
-  background: #090d16;
+  background: var(--bg-code);
+  color: var(--text-primary);
   padding: 1rem;
   border-radius: 8px;
   overflow-x: auto;
@@ -379,6 +387,14 @@ body {
   font-size: 0.85rem;
   margin: 1rem 0;
   border: 1px solid var(--border);
+}
+
+.notes-prose pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
 }
 
 .notes-prose table {
@@ -414,7 +430,7 @@ body {
   width: 100%;
   height: auto;
   border-radius: 8px;
-  background: #000;
+  background: var(--bg-tertiary);
   border: 1px solid var(--border);
 }
 
@@ -534,7 +550,7 @@ body {
 }
 
 .timer-box {
-  background: #0f172a;
+  background: var(--bg-primary);
   border: 1px solid var(--accent);
   color: var(--accent);
   font-family: var(--mono);

@@ -238,7 +238,7 @@
       <!-- Historical Roots, Pioneers & Evolution -->
       ${topic.roots_and_evolution ? `
         <div style="background: var(--bg-card); border: 1px solid var(--border); padding: 1.25rem; border-radius: var(--radius); margin-bottom: 1.25rem;">
-          <div style="font-weight: 700; color: #f59e0b; font-size: 0.95rem; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+          <div style="font-weight: 700; color: var(--warning); font-size: 0.95rem; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
             <span>🏛️</span> HISTORICAL ROOTS, PIONEERS &amp; EVOLUTION
           </div>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; font-size: 0.88rem; margin-bottom: 0.75rem;">
@@ -271,12 +271,12 @@
       <!-- Language Tutorials & Reference Portals -->
       ${topic.language_tutorials_and_references && topic.language_tutorials_and_references.length > 0 ? `
         <div style="background: var(--bg-card); border: 1px solid var(--border); padding: 1.25rem; border-radius: var(--radius); margin-bottom: 1.25rem;">
-          <div style="font-weight: 700; color: #10b981; font-size: 0.95rem; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+          <div style="font-weight: 700; color: var(--success); font-size: 0.95rem; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
             <span>💻</span> AUTHORITATIVE LANGUAGE TUTORIALS &amp; OFFICIAL DOCUMENTATION
           </div>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.75rem;">
             ${topic.language_tutorials_and_references.map(lt => `
-              <div style="background: var(--bg-tertiary); padding: 0.85rem; border-radius: 6px; border-left: 3px solid #10b981;">
+              <div style="background: var(--bg-tertiary); padding: 0.85rem; border-radius: 6px; border-left: 3px solid var(--success);">
                 <strong style="color: var(--text-primary); font-size: 0.95rem;">${lt.language || lt.technology}</strong>
                 <div style="font-size: 0.78rem; color: var(--text-muted); margin: 0.2rem 0;">Standard: ${lt.standard}</div>
                 <div style="margin-top: 0.4rem; font-size: 0.82rem;">
@@ -297,7 +297,7 @@
       <!-- Syllabus External Links Comprehensive Audit -->
       ${topic.syllabus_links_audit && topic.syllabus_links_audit.length > 0 ? `
         <div style="background: var(--bg-card); border: 1px solid var(--border); padding: 1.25rem; border-radius: var(--radius); margin-bottom: 1.25rem;">
-          <div style="font-weight: 700; color: #a855f7; font-size: 0.95rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+          <div style="font-weight: 700; color: var(--purple); font-size: 0.95rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
             <span>🔍</span> SYLLABUS EXTERNAL LINKS EVALUATION &amp; MIGRATION AUDIT
           </div>
           <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
@@ -321,9 +321,9 @@
                     <td style="padding: 0.6rem; border: 1px solid var(--border); font-family: var(--mono); font-size: 0.78rem; color: var(--text-muted);">${item.syllabus_url}</td>
                     <td style="padding: 0.6rem; border: 1px solid var(--border);">
                       <span style="display: inline-block; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.72rem; font-weight: 700; background: ${
-                        item.status.includes('DEFUNCT') || item.status.includes('SHUT DOWN') ? 'rgba(239, 68, 68, 0.2); color: #ef4444;' :
-                        item.status.includes('Acquired') || item.status.includes('Retired') ? 'rgba(245, 158, 11, 0.2); color: #f59e0b;' :
-                        'rgba(16, 185, 129, 0.2); color: #10b981;'
+                        item.status.includes('DEFUNCT') || item.status.includes('SHUT DOWN') ? 'rgba(239, 68, 68, 0.15); color: var(--danger);' :
+                        item.status.includes('Acquired') || item.status.includes('Retired') ? 'rgba(245, 158, 11, 0.15); color: var(--warning);' :
+                        'rgba(16, 185, 129, 0.15); color: var(--success);'
                       }">${item.status}</span>
                     </td>
                     <td style="padding: 0.6rem; border: 1px solid var(--border); color: var(--text-secondary);">${item.audit_analysis}</td>
@@ -425,7 +425,7 @@
             ${map.svg}
           </div>
           ${map.details && map.details.length > 0 ? `
-            <div style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 6px; font-size: 0.88rem;">
+            <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 6px; font-size: 0.88rem;">
               <strong style="color: var(--accent); display: block; margin-bottom: 0.4rem;">Architectural Breakdown &amp; Exam Notes:</strong>
               <ul style="padding-left: 1.25rem; color: var(--text-secondary);">
                 ${map.details.map(d => `<li>${d}</li>`).join('')}
@@ -487,7 +487,7 @@
             <span class="q-badge">${q.id} &bull; ${q.page}</span>
             <span style="font-size:0.75rem; color:var(--text-muted);">${q.section}</span>
           </div>
-          <div class="q-text">${idx + 1}. ${q.question}</div>
+          <div class="q-text">${idx + 1}. ${escapeHtml(q.question)}</div>
           <div class="options-grid">
             ${q.options.map((opt, optIdx) => {
               let optClass = '';
@@ -499,7 +499,7 @@
               }
               return `
                 <button class="option-btn ${optClass}" data-qid="${q.id}" data-opt="${optIdx}" ${isAnswered ? 'disabled' : ''}>
-                  <strong>${String.fromCharCode(65 + optIdx)}.</strong> ${opt}
+                  <strong>${String.fromCharCode(65 + optIdx)}.</strong> ${escapeHtml(opt)}
                 </button>
               `;
             }).join('')}
@@ -507,7 +507,7 @@
           ${isAnswered ? `
             <div class="q-explanation">
               <strong>${userSelected === q.answer ? '✓ Correct Answer!' : '✗ Incorrect!'}</strong><br>
-              ${q.explanation}
+              ${escapeHtml(q.explanation)}
             </div>
           ` : ''}
         </div>
@@ -630,13 +630,13 @@
           </div>
 
           <div style="font-size: 1.15rem; font-weight: 600; color: var(--text-primary); margin-bottom: 1.5rem;">
-            ${currentQ.question}
+            ${escapeHtml(currentQ.question)}
           </div>
 
           <div class="options-grid" style="margin-bottom: 2rem;">
             ${currentQ.options.map((opt, optIdx) => `
               <button class="option-btn ${userSelected === optIdx ? 'selected-correct' : ''}" data-opt="${optIdx}">
-                <strong>${String.fromCharCode(65 + optIdx)}.</strong> ${opt}
+                <strong>${String.fromCharCode(65 + optIdx)}.</strong> ${escapeHtml(opt)}
               </button>
             `).join('')}
           </div>
@@ -804,7 +804,7 @@
               ${!wasAttempted ? 'UNATTEMPTED (0 Marks)' : isCorrect ? '+1.0 MARKS' : '-0.33 MARKS'}
             </span>
           </div>
-          <div class="q-text">${q.question}</div>
+          <div class="q-text">${escapeHtml(q.question)}</div>
           <div class="options-grid">
             ${q.options.map((opt, optIdx) => {
               let optClass = '';
@@ -812,13 +812,13 @@
               if (userAns === optIdx && optIdx !== q.answer) optClass = 'selected-wrong';
               return `
                 <div class="option-btn ${optClass}" style="cursor: default;">
-                  <strong>${String.fromCharCode(65 + optIdx)}.</strong> ${opt}
+                  <strong>${String.fromCharCode(65 + optIdx)}.</strong> ${escapeHtml(opt)}
                 </div>
               `;
             }).join('')}
           </div>
           <div class="q-explanation">
-            <strong>Explanation:</strong> ${q.explanation}
+            <strong>Explanation:</strong> ${escapeHtml(q.explanation)}
           </div>
         </div>
       `;
@@ -995,15 +995,35 @@
     });
   }
 
+  // --- HTML ESCAPE HELPER ---
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
   // --- ADVANCED MARKDOWN FORMATTER HELPER ---
   function formatMarkdown(md) {
     if (!md) return '';
     let res = md;
-    
-    // Code blocks
-    res = res.replace(/```([a-z]*)\n([\s\S]*?)```/g, '<pre><code class="language-$1">$2</code></pre>');
-    // Inline code
-    res = res.replace(/`([^`]+)`/g, '<code style="background:var(--bg-tertiary);padding:0.15rem 0.4rem;border-radius:4px;color:var(--accent);font-family:var(--mono);font-size:0.88em;">$1</code>');
+
+    // Extract fenced code blocks first so markdown/HTML rules don't corrupt diagrams or code
+    const codeBlocks = [];
+    res = res.replace(/```([a-z]*)\n([\s\S]*?)```/g, (_, lang, body) => {
+      const idx = codeBlocks.length;
+      codeBlocks.push(`<pre><code class="language-${lang}">${escapeHtml(body)}</code></pre>`);
+      return `@@CODE_BLOCK_${idx}@@`;
+    });
+
+    // Extract inline code before HTML/markdown replacements
+    const inlineCodes = [];
+    res = res.replace(/`([^`]+)`/g, (_, code) => {
+      const idx = inlineCodes.length;
+      inlineCodes.push(`<code style="background:var(--bg-tertiary);padding:0.15rem 0.4rem;border-radius:4px;color:var(--accent);font-family:var(--mono);font-size:0.88em;">${escapeHtml(code)}</code>`);
+      return `@@INLINE_CODE_${idx}@@`;
+    });
+
     // Headers
     res = res.replace(/^#### (.*$)/gim, '<h4 style="color:var(--text-primary);margin:1.2rem 0 0.5rem;font-size:1rem;">$1</h4>');
     res = res.replace(/^### (.*$)/gim, '<h3 style="color:var(--accent);margin:1.5rem 0 0.6rem;font-size:1.15rem;border-bottom:1px solid var(--border);padding-bottom:0.3rem;">$1</h3>');
@@ -1056,6 +1076,10 @@
     res = newLines.join('\n');
     // Paragraph breaks
     res = res.replace(/\n\n/g, '<br><br>');
+
+    // Restore inline code and fenced code blocks
+    res = res.replace(/@@INLINE_CODE_(\d+)@@/g, (_, idx) => inlineCodes[idx]);
+    res = res.replace(/@@CODE_BLOCK_(\d+)@@/g, (_, idx) => codeBlocks[idx]);
     return res;
   }
 
