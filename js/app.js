@@ -8,16 +8,23 @@
     topics: window.AEDPM_TOPICS || [],
     questions: window.AEDPM_QUESTIONS || [],
     mindmaps: window.AEDPM_MINDMAPS || [],
+    topicExtras: window.AEDPM_TOPIC_EXTRAS || {},
     currentSection: 'all', // 'all', 'Establishment Rules', 'Financial Rules', 'Technical Subject'
     currentTopicId: 'est_1',
-    currentView: 'notes', // 'notes', 'mindmaps', 'practice', 'exam', 'matrix', 'flashcards'
+    currentView: 'notes', // Topic-scoped: 'notes', 'mindmaps', 'practice', 'matrix', 'flashcards' | Global: 'all-mcqs', 'exam'
     searchQuery: '',
     bookmarks: JSON.parse(localStorage.getItem('aedpm_bookmarks') || '[]'),
     completedTopics: JSON.parse(localStorage.getItem('aedpm_completed') || '[]'),
     
-    // Practice Quiz State
-    practiceFilterTopic: 'all',
+    // Practice & Overall Quiz Answer State
     practiceAnswerState: {}, // qId -> selectedOptionIdx
+    overall: {
+      section: 'all',
+      topicId: 'all',
+      search: '',
+      page: 1,
+      pageSize: 50
+    },
 
     // Full Exam Simulator State
     exam: {
@@ -37,6 +44,8 @@
     flashcardIndex: 0,
     flashcardFlipped: false
   };
+
+  const TOPIC_SCOPED_VIEWS = new Set(['notes', 'mindmaps', 'practice', 'matrix', 'flashcards']);
 
   // DOM Elements
   const el = {
@@ -230,10 +239,14 @@
     el.sidebarContent.querySelectorAll('.topic-nav-item').forEach(item => {
       item.addEventListener('click', () => {
         state.currentTopicId = item.dataset.id;
-        state.currentView = 'notes';
-        el.viewButtons.forEach(b => {
-          b.classList.toggle('active', b.dataset.view === 'notes');
-        });
+        state.flashcardIndex = 0;
+        state.flashcardFlipped = false;
+        if (!TOPIC_SCOPED_VIEWS.has(state.currentView)) {
+          state.currentView = 'notes';
+          el.viewButtons.forEach(b => {
+            b.classList.toggle('active', b.dataset.view === 'notes');
+          });
+        }
         renderSidebar();
         renderMainView();
         if (isDrawerViewport()) {
@@ -243,10 +256,73 @@
     });
   }
 
+  function getCurrentTopic() {
+    return state.topics.find(t => t.id === state.currentTopicId) || state.topics[0];
+  }
+
+  function switchView(viewName) {
+    state.currentView = viewName;
+    el.viewButtons.forEach(b => {
+      const isMatch = b.dataset.view === viewName;
+      b.classList.toggle('active', isMatch);
+      if (isMatch) {
+        b.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      }
+    });
+    renderMainView();
+  }
+
+  function renderTopicContextBanner(topic, modeLabel, extraBadgeHtml) {
+    const idx = state.topics.findIndex(t => t.id === topic.id);
+    const hasPrev = idx > 0;
+    const hasNext = idx >= 0 && idx < state.topics.length - 1;
+    return `
+      <div class="topic-context-banner">
+        <div class="topic-context-meta">
+          <div class="topic-context-kicker">
+            <span class="tag-section">${formatInlineRichText(topic.section)}</span>
+            ${topic.module ? `<span class="tag-section">${formatInlineRichText(topic.module)}</span>` : ''}
+            <span class="tag-section" style="color:var(--accent);font-weight:700;">${escapeHtml(modeLabel)}</span>
+            ${extraBadgeHtml || ''}
+          </div>
+          <div class="topic-context-title">${formatInlineRichText(topic.title)}</div>
+        </div>
+        <div class="topic-context-actions">
+          <button class="btn-secondary btn-sm" id="ctx-prev-topic" ${!hasPrev ? 'disabled' : ''} title="Previous Syllabus Topic">← Prev</button>
+          <button class="btn-secondary btn-sm" id="ctx-next-topic" ${!hasNext ? 'disabled' : ''} title="Next Syllabus Topic">Next →</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function attachTopicContextHandlers(topic) {
+    const idx = state.topics.findIndex(t => t.id === topic.id);
+    if (idx > 0) {
+      document.getElementById('ctx-prev-topic')?.addEventListener('click', () => {
+        state.currentTopicId = state.topics[idx - 1].id;
+        state.flashcardIndex = 0;
+        state.flashcardFlipped = false;
+        renderSidebar();
+        renderMainView();
+      });
+    }
+    if (idx >= 0 && idx < state.topics.length - 1) {
+      document.getElementById('ctx-next-topic')?.addEventListener('click', () => {
+        state.currentTopicId = state.topics[idx + 1].id;
+        state.flashcardIndex = 0;
+        state.flashcardFlipped = false;
+        renderSidebar();
+        renderMainView();
+      });
+    }
+  }
+
   // --- RENDER MAIN VIEW ROUTER ---
-  function renderMainView() {
+  function renderMainView(preserveScroll) {
     if (!el.mainContent) return;
-    el.mainContent.scrollTop = 0;
+    if (!preserveScroll) {
+      el.mainContent.scrollTop = 0;
+    }
 
     switch (state.currentView) {
       case 'notes':
@@ -258,14 +334,17 @@
       case 'practice':
         renderPracticeQuiz();
         break;
-      case 'exam':
-        renderExamSimulator();
-        break;
       case 'matrix':
         renderDeprecatedMatrix();
         break;
       case 'flashcards':
         renderFlashcards();
+        break;
+      case 'all-mcqs':
+        renderOverallMcqs();
+        break;
+      case 'exam':
+        renderExamSimulator();
         break;
       default:
         renderTopicNotes();
@@ -471,10 +550,7 @@
 
     // Attach topic buttons
     document.getElementById('btn-practice-this-topic')?.addEventListener('click', () => {
-      state.practiceFilterTopic = topic.id;
-      state.currentView = 'practice';
-      el.viewButtons.forEach(b => b.classList.toggle('active', b.dataset.view === 'practice'));
-      renderMainView();
+      switchView('practice');
     });
 
     document.getElementById('btn-toggle-completed')?.addEventListener('click', () => {
@@ -505,26 +581,33 @@
     }
   }
 
-  // --- VIEW 2: MIND MAPS & DESIGN FLOWS ---
+  // --- VIEW 2: MIND MAPS & DESIGN FLOWS (Topic-Scoped) ---
   function renderMindMapsView() {
-    let html = `
-      <div class="page-intro-header">
-        <h1 class="page-intro-title">
-          Interactive Mind Maps, Memory Maps &amp; Design Flows
-        </h1>
-        <p class="page-intro-subtitle">
-          Visual architectural diagrams, OS process memory maps, and statutory railway workflows mandated for Group-B AEDPM.
-        </p>
-      </div>
-    `;
+    const topic = getCurrentTopic();
+    if (!topic) return;
+    const topicMaps = state.mindmaps.filter(m => m.topic_id === topic.id);
 
-    state.mindmaps.forEach(map => {
+    let html = renderTopicContextBanner(
+      topic,
+      `Mind Maps & Flows (${topicMaps.length})`,
+      ''
+    );
+
+    if (topicMaps.length === 0) {
+      html += `
+        <div class="info-section-card" style="text-align:center;color:var(--text-secondary);">
+          No mind maps configured for this topic yet.
+        </div>
+      `;
+    }
+
+    topicMaps.forEach(map => {
       html += `
         <div class="flow-card">
           <div class="flow-card-header">
-            <span class="tag-section">${map.category}</span>
-            <h2 style="font-size: 1.22rem; margin: 0.45rem 0; color: var(--accent);">${map.title}</h2>
-            <p style="color: var(--text-secondary); font-size: 0.9rem;">${map.description}</p>
+            <span class="tag-section">${escapeHtml(map.category)}</span>
+            <h2 style="font-size: 1.22rem; margin: 0.45rem 0; color: var(--accent);">${formatInlineRichText(map.title)}</h2>
+            <p style="color: var(--text-secondary); font-size: 0.9rem;">${formatInlineRichText(map.description)}</p>
           </div>
           <div class="flow-svg-hint">↔ Swipe horizontally to view full diagram</div>
           <div class="flow-svg-scroll">
@@ -543,99 +626,253 @@
     });
 
     el.mainContent.innerHTML = html;
+    attachTopicContextHandlers(topic);
   }
 
-  // --- VIEW 3: PRACTICE QUIZ ENGINE ---
-  function renderPracticeQuiz() {
-    let questionsToDisplay = state.questions;
-    if (state.practiceFilterTopic !== 'all') {
-      questionsToDisplay = questionsToDisplay.filter(q => q.topic_id === state.practiceFilterTopic);
-    }
+  function renderQuestionCardHtml(q, displayNumber) {
+    const userSelected = state.practiceAnswerState[q.id];
+    const isAnswered = userSelected !== undefined;
 
-    const currentTopicObj = state.topics.find(t => t.id === state.practiceFilterTopic);
-
-    let html = `
-      <div class="practice-toolbar">
-        <div>
-          <h1 class="page-intro-title">
-            Practice Question Bank
-          </h1>
-          <p class="page-intro-subtitle">
-            Displaying ${questionsToDisplay.length} questions ${currentTopicObj ? `for <strong>${currentTopicObj.title}</strong>` : '(All Topics)'}
-          </p>
+    return `
+      <div class="q-card" id="q-card-${q.id}">
+        <div class="q-header">
+          <span class="q-badge">${escapeHtml(q.id)} &bull; ${escapeHtml(q.page)}</span>
+          <span style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(q.section)}</span>
         </div>
-        <div class="practice-select-wrap">
-          <select id="practice-topic-selector" class="practice-topic-select" aria-label="Filter practice questions by topic">
-            <option value="all">All Topics (${state.questions.length} MCQs)</option>
-            ${state.topics.map(t => `
-              <option value="${t.id}" ${t.id === state.practiceFilterTopic ? 'selected' : ''}>
-                ${t.title}
-              </option>
-            `).join('')}
-          </select>
+        <div class="q-text">${displayNumber}. ${formatInlineRichText(q.question)}</div>
+        <div class="options-grid">
+          ${q.options.map((opt, optIdx) => {
+            let optClass = '';
+            if (isAnswered) {
+              if (optIdx === q.answer) optClass = 'show-correct';
+              if (userSelected === optIdx) {
+                optClass = optIdx === q.answer ? 'selected-correct' : 'selected-wrong';
+              }
+            }
+            return `
+              <button class="option-btn ${optClass}" data-qid="${q.id}" data-opt="${optIdx}" ${isAnswered ? 'disabled' : ''}>
+                <strong>${String.fromCharCode(65 + optIdx)}.</strong> <span class="option-text">${formatInlineRichText(opt)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        ${isAnswered ? `
+          <div class="q-explanation">
+            <strong>${userSelected === q.answer ? '✓ Correct Answer!' : '✗ Incorrect!'}</strong><br>
+            ${formatInlineRichText(q.explanation)}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  // --- VIEW 3: PRACTICE MCQS (Topic-Scoped) ---
+  function renderPracticeQuiz() {
+    const topic = getCurrentTopic();
+    if (!topic) return;
+
+    const topicQuestions = state.questions.filter(q => q.topic_id === topic.id);
+    let answeredCount = 0;
+    let correctCount = 0;
+    topicQuestions.forEach(q => {
+      const sel = state.practiceAnswerState[q.id];
+      if (sel !== undefined) {
+        answeredCount++;
+        if (sel === q.answer) correctCount++;
+      }
+    });
+
+    const statsPill = `<span class="tag-section" style="color:var(--success);font-weight:700;">Score: ${correctCount} / ${answeredCount} answered</span>`;
+
+    let html = renderTopicContextBanner(topic, `Practice MCQs (${topicQuestions.length})`, statsPill);
+
+    html += `
+      <div class="practice-toolbar" style="margin-bottom: 1rem;">
+        <p class="page-intro-subtitle">
+          Practicing all <strong>${topicQuestions.length}</strong> unique exam MCQs dedicated to this syllabus topic.
+        </p>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          ${answeredCount > 0 ? `<button class="btn-secondary btn-sm" id="btn-reset-topic-mcqs">Reset Topic Answers</button>` : ''}
+          <button class="btn-secondary btn-sm" id="btn-goto-overall-mcqs">Browse Overall Bank (${state.questions.length}) ↗</button>
         </div>
       </div>
 
       <div class="quiz-container">
+        ${topicQuestions.map((q, idx) => renderQuestionCardHtml(q, idx + 1)).join('')}
+      </div>
     `;
 
-    // Render 50 questions at a time with paging or scroll
-    const sliceCount = 100;
-    const displayedQuestions = questionsToDisplay.slice(0, sliceCount);
-
-    displayedQuestions.forEach((q, idx) => {
-      const userSelected = state.practiceAnswerState[q.id];
-      const isAnswered = userSelected !== undefined;
-
-      html += `
-        <div class="q-card" id="q-card-${q.id}">
-          <div class="q-header">
-            <span class="q-badge">${q.id} &bull; ${q.page}</span>
-            <span style="font-size:0.75rem; color:var(--text-muted);">${q.section}</span>
-          </div>
-          <div class="q-text">${idx + 1}. ${formatInlineRichText(q.question)}</div>
-          <div class="options-grid">
-            ${q.options.map((opt, optIdx) => {
-              let optClass = '';
-              if (isAnswered) {
-                if (optIdx === q.answer) optClass = 'show-correct';
-                if (userSelected === optIdx) {
-                  optClass = optIdx === q.answer ? 'selected-correct' : 'selected-wrong';
-                }
-              }
-              return `
-                <button class="option-btn ${optClass}" data-qid="${q.id}" data-opt="${optIdx}" ${isAnswered ? 'disabled' : ''}>
-                  <strong>${String.fromCharCode(65 + optIdx)}.</strong> <span class="option-text">${formatInlineRichText(opt)}</span>
-                </button>
-              `;
-            }).join('')}
-          </div>
-          ${isAnswered ? `
-            <div class="q-explanation">
-              <strong>${userSelected === q.answer ? '✓ Correct Answer!' : '✗ Incorrect!'}</strong><br>
-              ${formatInlineRichText(q.explanation)}
-            </div>
-          ` : ''}
-        </div>
-      `;
-    });
-
-    html += `</div>`;
     el.mainContent.innerHTML = html;
+    attachTopicContextHandlers(topic);
 
-    // Filter Change
-    document.getElementById('practice-topic-selector')?.addEventListener('change', (e) => {
-      state.practiceFilterTopic = e.target.value;
+    document.getElementById('btn-reset-topic-mcqs')?.addEventListener('click', () => {
+      topicQuestions.forEach(q => { delete state.practiceAnswerState[q.id]; });
       renderPracticeQuiz();
     });
 
-    // Option Clicks
+    document.getElementById('btn-goto-overall-mcqs')?.addEventListener('click', () => {
+      switchView('all-mcqs');
+    });
+
     el.mainContent.querySelectorAll('.option-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const qId = btn.dataset.qid;
         const optIdx = parseInt(btn.dataset.opt, 10);
+        const scrollTop = el.mainContent.scrollTop;
         state.practiceAnswerState[qId] = optIdx;
         renderPracticeQuiz();
+        el.mainContent.scrollTop = scrollTop;
+      });
+    });
+  }
+
+  // --- GLOBAL VIEW: OVERALL MCQS BANK ---
+  function renderOverallMcqs() {
+    let filtered = state.questions;
+    if (state.overall.section !== 'all') {
+      filtered = filtered.filter(q => q.section === state.overall.section);
+    }
+    if (state.overall.topicId !== 'all') {
+      filtered = filtered.filter(q => q.topic_id === state.overall.topicId);
+    }
+    if (state.overall.search.trim()) {
+      const qTerm = state.overall.search.trim().toLowerCase();
+      filtered = filtered.filter(q =>
+        q.id.toLowerCase().includes(qTerm) ||
+        q.question.toLowerCase().includes(qTerm) ||
+        q.explanation.toLowerCase().includes(qTerm) ||
+        q.options.some(o => o.toLowerCase().includes(qTerm))
+      );
+    }
+
+    const totalFiltered = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(totalFiltered / state.overall.pageSize));
+    if (state.overall.page > totalPages) state.overall.page = totalPages;
+    if (state.overall.page < 1) state.overall.page = 1;
+
+    const startIdx = (state.overall.page - 1) * state.overall.pageSize;
+    const pageQuestions = filtered.slice(startIdx, startIdx + state.overall.pageSize);
+
+    let totalAnswered = 0;
+    let totalCorrect = 0;
+    state.questions.forEach(q => {
+      const sel = state.practiceAnswerState[q.id];
+      if (sel !== undefined) {
+        totalAnswered++;
+        if (sel === q.answer) totalCorrect++;
+      }
+    });
+
+    const topicsInSection = state.overall.section === 'all'
+      ? state.topics
+      : state.topics.filter(t => t.section === state.overall.section);
+
+    let html = `
+      <div class="practice-toolbar">
+        <div>
+          <h1 class="page-intro-title">Overall MCQ Question Bank (Global)</h1>
+          <p class="page-intro-subtitle">
+            Full syllabus bank across all 47 topics (${state.questions.length} MCQs) &bull; Progress: <strong>${totalCorrect} / ${totalAnswered}</strong> correct
+          </p>
+        </div>
+        ${totalAnswered > 0 ? `<button class="btn-secondary btn-sm" id="btn-reset-all-mcqs">Reset All Answers</button>` : ''}
+      </div>
+
+      <div class="overall-filters-bar">
+        <div class="overall-filter-group">
+          <label class="overall-filter-label" for="overall-section-select">Section</label>
+          <select id="overall-section-select" class="practice-topic-select">
+            <option value="all" ${state.overall.section === 'all' ? 'selected' : ''}>All Sections (${state.questions.length})</option>
+            <option value="Establishment Rules" ${state.overall.section === 'Establishment Rules' ? 'selected' : ''}>Establishment Rules</option>
+            <option value="Financial Rules" ${state.overall.section === 'Financial Rules' ? 'selected' : ''}>Financial Rules</option>
+            <option value="Technical Subject" ${state.overall.section === 'Technical Subject' ? 'selected' : ''}>Technical Subject</option>
+          </select>
+        </div>
+        <div class="overall-filter-group">
+          <label class="overall-filter-label" for="overall-topic-select">Topic Filter</label>
+          <select id="overall-topic-select" class="practice-topic-select">
+            <option value="all">All Topics in Selection</option>
+            ${topicsInSection.map(t => `
+              <option value="${t.id}" ${t.id === state.overall.topicId ? 'selected' : ''}>${escapeHtml(t.title)}</option>
+            `).join('')}
+          </select>
+        </div>
+        <div class="overall-filter-group">
+          <label class="overall-filter-label" for="overall-search-input">Search Questions</label>
+          <input type="search" id="overall-search-input" class="search-input" placeholder="Search ID, keyword, rule..." value="${escapeHtml(state.overall.search)}">
+        </div>
+      </div>
+
+      <div class="quiz-container">
+        ${pageQuestions.length > 0
+          ? pageQuestions.map((q, idx) => renderQuestionCardHtml(q, startIdx + idx + 1)).join('')
+          : `<div class="info-section-card" style="text-align:center;color:var(--text-secondary);">No questions match your current filter.</div>`}
+      </div>
+
+      <div class="pagination-bar">
+        <button class="btn-secondary btn-sm" id="btn-overall-prev" ${state.overall.page <= 1 ? 'disabled' : ''}>← Previous 50</button>
+        <span class="pagination-info">
+          Showing ${totalFiltered === 0 ? 0 : startIdx + 1}–${Math.min(startIdx + state.overall.pageSize, totalFiltered)} of ${totalFiltered} MCQs (Page ${state.overall.page} of ${totalPages})
+        </span>
+        <button class="btn-secondary btn-sm" id="btn-overall-next" ${state.overall.page >= totalPages ? 'disabled' : ''}>Next 50 →</button>
+      </div>
+    `;
+
+    el.mainContent.innerHTML = html;
+
+    document.getElementById('overall-section-select')?.addEventListener('change', (e) => {
+      state.overall.section = e.target.value;
+      state.overall.topicId = 'all';
+      state.overall.page = 1;
+      renderOverallMcqs();
+    });
+
+    document.getElementById('overall-topic-select')?.addEventListener('change', (e) => {
+      state.overall.topicId = e.target.value;
+      state.overall.page = 1;
+      renderOverallMcqs();
+    });
+
+    document.getElementById('overall-search-input')?.addEventListener('input', (e) => {
+      state.overall.search = e.target.value;
+      state.overall.page = 1;
+      renderOverallMcqs();
+      const inp = document.getElementById('overall-search-input');
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      }
+    });
+
+    document.getElementById('btn-reset-all-mcqs')?.addEventListener('click', () => {
+      state.practiceAnswerState = {};
+      renderOverallMcqs();
+    });
+
+    document.getElementById('btn-overall-prev')?.addEventListener('click', () => {
+      if (state.overall.page > 1) {
+        state.overall.page--;
+        el.mainContent.scrollTop = 0;
+        renderOverallMcqs();
+      }
+    });
+
+    document.getElementById('btn-overall-next')?.addEventListener('click', () => {
+      if (state.overall.page < totalPages) {
+        state.overall.page++;
+        el.mainContent.scrollTop = 0;
+        renderOverallMcqs();
+      }
+    });
+
+    el.mainContent.querySelectorAll('.option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qId = btn.dataset.qid;
+        const optIdx = parseInt(btn.dataset.opt, 10);
+        const scrollTop = el.mainContent.scrollTop;
+        state.practiceAnswerState[qId] = optIdx;
+        renderOverallMcqs();
+        el.mainContent.scrollTop = scrollTop;
       });
     });
   }
@@ -950,146 +1187,152 @@
     document.getElementById('btn-retake-exam')?.addEventListener('click', startExam);
   }
 
-  // --- VIEW 5: DEPRECATED VS MODERN TECHNOLOGY MATRIX ---
+  // --- VIEW 5: DEPRECATED VS MODERN TECHNOLOGY MATRIX (Topic-Scoped) ---
   function renderDeprecatedMatrix() {
-    const comparisons = [
-      {
-        domain: "Labour Laws & Industrial Relations",
-        deprecated: "29 Erstwhile Central Labour Acts (Industrial Disputes Act 1947, Factories Act 1948, Trade Unions Act 1926, Payment of Wages Act 1936)",
-        modern: "4 Comprehensive Labour Codes 2020 (Code on Wages 2019, IR Code 2020, Social Security Code 2020, OSH Code 2020)",
-        reason: "Statutory consolidation enacted by Parliament; syllabus specifically instructs evaluating erstwhile acts under 4 Codes."
-      },
-      {
-        domain: "Railway Budgeting & Financial Control",
-        deprecated: "Separate Railway Budget presented prior to Union Budget (Acworth Separation Convention 1924); 16 distinct Demands for Grants",
-        modern: "Merged Union Budget from 2017-18; Single Demand for Grants (Demand No. 85 - Ministry of Railways); no dividend liability",
-        reason: "Bibek Debroy Committee recommendation to streamline national budgetary operations."
-      },
-      {
-        domain: "Railway Pension Framework",
-        deprecated: "Defined Benefit Old Pension Scheme (pre-2004); Pure market-linked NPS without guaranteed return (2004-2024)",
-        modern: "Unified Pension Scheme (UPS) approved in 2024/2025: Guaranteed 50% average pay pension, 60% family pension, Dearness Relief indexation",
-        reason: "Provides social security and financial certainty for government employees."
-      },
-      {
-        domain: "GUI Client-Server Tools",
-        deprecated: "Visual Basic 6.0 (VB6), Oracle Developer 2000 (D2K) / Forms & Reports iDS, PowerBuilder",
-        modern: "Modern Web Front-Ends (React, Angular, Vue, Web Components), Electron, Qt, C# .NET WPF/MAUI",
-        reason: "VB6 retired by Microsoft in 2008; D2K browser plugins deprecated; modern web frameworks offer superior scalability."
-      },
-      {
-        domain: "Social Media Platforms",
-        deprecated: "Google+ (Listed in syllabus item 13.4)",
-        modern: "Google Workspace / Google Chat Spaces; X (Twitter), LinkedIn, Meta Platforms",
-        reason: "Google officially shut down Google+ for consumers on April 2, 2019 due to low engagement and API vulnerabilities."
-      },
-      {
-        domain: "Railway Personnel Administration",
-        deprecated: "Paper Service Registers (SR), physical privilege passbooks with counterfoils, paper leave forms",
-        modern: "CRIS HRMS: Electronic Service Register (e-SR), e-Pass with UPN and IRCTC direct integration, online Leave Module, SPARROW APAR",
-        reason: "100% paperless administration, transparency, and instant all-India service portability."
-      },
-      {
-        domain: "Railway Financial & Material Accounting",
-        deprecated: "PRIME (Payroll) and AFRES (Financial Accounting) on decentralized local depot servers; paper measurement books",
-        modern: "IPAS (Integrated Payroll & Accounting System), IREPS (e-Procurement), UDM (User Depot Module), electronic Measurement Book (e-MB)",
-        reason: "Centralized cloud computing, real-time GST reconciliation, and direct RBI NEFT salary disbursement."
-      },
-      {
-        domain: "IT Service Management Frameworks",
-        deprecated: "ITIL v2 / v3 26 linear lifecycle processes",
-        modern: "ITIL 4 Service Value System (SVS) & 34 Management Practices; DevSecOps CI/CD",
-        reason: "Modern IT operations require agile, flexible value streams rather than rigid phase-gate handoffs."
-      },
-      {
-        domain: "Web Accessibility Standards",
-        deprecated: "GIGW 1.0 (2009) basic guidelines; non-responsive HTML4 frames and tables",
-        modern: "GIGW 3.0 (2023) adhering strictly to W3C WCAG 2.1 Level AA, mobile-first design, bilingual compliance, and STQC certification",
-        reason: "Mandatory compliance for all Government of India websites and portals."
-      }
-    ];
+    const topic = getCurrentTopic();
+    if (!topic) return;
 
-    let html = `
-      <div class="page-intro-header">
-        <h1 class="page-intro-title">
-          Deprecated vs Modern Technology &amp; Rules Matrix
-        </h1>
-        <p class="page-intro-subtitle">
-          Mandatory evaluation comparing outdated syllabus technologies with current Railway &amp; Industry benchmarks.
-        </p>
-      </div>
+    const extras = state.topicExtras[topic.id] || {};
+    const comparisons = [];
 
+    if (topic.deprecated_vs_modern) {
+      comparisons.push({
+        domain: "Primary Syllabus Shift",
+        deprecated: topic.deprecated_vs_modern.deprecated_practice,
+        modern: topic.deprecated_vs_modern.modern_practice,
+        reason: topic.deprecated_vs_modern.transition_notes || "Aligned to Railway Board Centralized CBT/TBT Syllabus."
+      });
+    }
+
+    if (Array.isArray(extras.comparisons)) {
+      comparisons.push(...extras.comparisons);
+    }
+
+    let html = renderTopicContextBanner(
+      topic,
+      `Deprecated vs Modern (${comparisons.length})`,
+      ''
+    );
+
+    html += `
       <div style="display: flex; flex-direction: column; gap: 1.25rem;">
         ${comparisons.map(item => `
           <div class="matrix-card">
             <div style="font-weight: 700; color: var(--accent); font-size: 1.08rem; margin-bottom: 0.75rem;">
-              ${item.domain}
+              ${formatInlineRichText(item.domain)}
             </div>
             <div class="matrix-comparison-grid">
               <div style="background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); padding: 0.85rem; border-radius: 6px;">
                 <strong style="color: var(--danger); font-size: 0.83rem; display: block; margin-bottom: 0.25rem;">DEPRECATED / OUTDATED:</strong>
-                <span style="font-size: 0.9rem; color: var(--text-primary);">${item.deprecated}</span>
+                <span style="font-size: 0.9rem; color: var(--text-primary);">${formatInlineRichText(item.deprecated)}</span>
               </div>
               <div style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid var(--success); padding: 0.85rem; border-radius: 6px;">
                 <strong style="color: var(--success); font-size: 0.83rem; display: block; margin-bottom: 0.25rem;">CURRENT ENTERPRISE STANDARD:</strong>
-                <span style="font-size: 0.9rem; color: var(--text-primary);">${item.modern}</span>
+                <span style="font-size: 0.9rem; color: var(--text-primary);">${formatInlineRichText(item.modern)}</span>
               </div>
             </div>
             <div style="font-size: 0.85rem; color: var(--text-secondary);">
-              <strong>Exam Evaluation Note:</strong> ${item.reason}
+              <strong>Exam Evaluation Note:</strong> ${formatInlineRichText(item.reason)}
             </div>
           </div>
         `).join('')}
       </div>
     `;
 
+    if (topic.syllabus_links_audit && topic.syllabus_links_audit.length > 0) {
+      html += `
+        <div class="info-section-card" style="margin-top: 1.25rem;">
+          <div style="font-weight: 700; color: var(--purple); font-size: 0.95rem; margin-bottom: 0.5rem;">
+            🔍 SYLLABUS EXTERNAL LINKS &amp; RETIRED STANDARDS AUDIT
+          </div>
+          <div class="table-scroll-wrap">
+            <table style="width: 100%; min-width: 580px; border-collapse: collapse; font-size: 0.84rem;">
+              <thead>
+                <tr style="background: var(--bg-tertiary); color: var(--text-primary); text-align: left;">
+                  <th style="padding: 0.6rem; border: 1px solid var(--border);">Syllabus Topic</th>
+                  <th style="padding: 0.6rem; border: 1px solid var(--border);">Legacy Link in PDF</th>
+                  <th style="padding: 0.6rem; border: 1px solid var(--border);">Status</th>
+                  <th style="padding: 0.6rem; border: 1px solid var(--border);">Modern Replacement</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${topic.syllabus_links_audit.map(item => `
+                  <tr>
+                    <td style="padding: 0.6rem; border: 1px solid var(--border); font-weight: 600;">${formatInlineRichText(item.syllabus_topic)}</td>
+                    <td style="padding: 0.6rem; border: 1px solid var(--border); font-family: var(--mono); font-size: 0.78rem; color: var(--text-muted);">${escapeHtml(item.syllabus_url)}</td>
+                    <td style="padding: 0.6rem; border: 1px solid var(--border);">
+                      <span style="display: inline-block; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.72rem; font-weight: 700; background: ${
+                        item.status.includes('DEFUNCT') || item.status.includes('SHUT DOWN') ? 'rgba(239, 68, 68, 0.15); color: var(--danger);' :
+                        item.status.includes('Acquired') || item.status.includes('Retired') ? 'rgba(245, 158, 11, 0.15); color: var(--warning);' :
+                        'rgba(16, 185, 129, 0.15); color: var(--success);'
+                      }">${escapeHtml(item.status)}</span>
+                    </td>
+                    <td style="padding: 0.6rem; border: 1px solid var(--border); color: var(--text-secondary);">
+                      ${formatInlineRichText(item.audit_analysis)}<br>
+                      <a href="${item.modern_replacement_url}" target="_blank" rel="noopener noreferrer" style="color: var(--accent); text-decoration: underline; font-weight: 600;">Active Official Portal ↗</a>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
     el.mainContent.innerHTML = html;
+    attachTopicContextHandlers(topic);
   }
 
-  // --- VIEW 6: FLASHCARDS RAPID RECALL ---
+  // --- VIEW 6: FLASHCARDS RAPID RECALL (Topic-Scoped) ---
   function renderFlashcards() {
-    const flashcards = [
-      { q: "What is SF-5 under RS (D&A) Rules 1968?", a: "Charge-sheet for instituting Major Penalty disciplinary proceedings under Rule 9." },
-      { q: "What is Rule 116 of IRFC Vol. I?", a: "Codifies the 4 cardinal Canons of Financial Propriety (Prudent man rule, no self-advantage, no personal benefit, allowance limits)." },
-      { q: "What is the formula for Operating Ratio?", a: "Operating Ratio = (Total Working Expenses / Gross Traffic Receipts) * 100." },
-      { q: "What is the benchmark ROR under DCF for railway capital works?", a: "Minimum 10% Rate of Return (reduced from 14%)." },
-      { q: "What are Coffman's 4 Deadlock conditions?", a: "1. Mutual Exclusion, 2. Hold and Wait, 3. No Preemption, 4. Circular Wait." },
-      { q: "What is Cyclomatic Complexity V(G)?", a: "V(G) = E - N + 2P = P_d + 1 (edges - nodes + 2*components)." },
-      { q: "What does G01 code do in CNC machine?", a: "Linear interpolation cutting motion at controlled feed rate." },
-      { q: "What is the 3-2-1 backup rule?", a: "3 copies of data, across 2 different storage media, with at least 1 copy offsite." },
-      { q: "What is the maximum penalty under IT Act Section 66F (Cyber Terrorism)?", a: "Imprisonment for LIFE." },
-      { q: "What are the 4 New Labour Codes 2020?", a: "1. Code on Wages 2019, 2. Industrial Relations Code 2020, 3. Social Security Code 2020, 4. OSH Code 2020." }
-    ];
+    const topic = getCurrentTopic();
+    if (!topic) return;
 
+    const extras = state.topicExtras[topic.id] || {};
+    const flashcards = (extras.flashcards && extras.flashcards.length > 0)
+      ? extras.flashcards
+      : topic.key_concepts.map((c, idx) => ({
+          q: `${topic.title} — Key Concept #${idx + 1}`,
+          a: c
+        }));
+
+    if (state.flashcardIndex >= flashcards.length) {
+      state.flashcardIndex = 0;
+    }
     const card = flashcards[state.flashcardIndex % flashcards.length];
 
-    let html = `
+    let html = renderTopicContextBanner(
+      topic,
+      `Flashcards (${flashcards.length} Cards)`,
+      ''
+    );
+
+    html += `
       <div class="flashcard-wrapper">
-        <h1 class="page-intro-title" style="color: var(--accent);">
-          Flashcards Rapid Revision Mode
-        </h1>
-        <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
-          Card ${state.flashcardIndex + 1} of ${flashcards.length}
+        <p style="color: var(--text-secondary); margin-bottom: 1.25rem;">
+          Card <strong>${state.flashcardIndex + 1}</strong> of <strong>${flashcards.length}</strong> &bull; Tap card or press Space to flip
         </p>
 
         <div id="flashcard-box" class="flashcard-box" role="button" tabindex="0" aria-label="Flip flashcard">
           <div style="font-size: clamp(1.05rem, 2.2vw, 1.25rem); font-weight: 600; color: ${state.flashcardFlipped ? 'var(--success)' : 'var(--text-primary)'};">
             ${formatInlineRichText(state.flashcardFlipped ? card.a : card.q)}
             <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 1rem; font-weight: normal;">
-              ${state.flashcardFlipped ? '(Tap / Click to see Question)' : '(Tap / Click to reveal Answer)'}
+              ${state.flashcardFlipped ? '(Answer — Tap / Click to see Question)' : '(Question — Tap / Click to reveal Answer)'}
             </div>
           </div>
         </div>
 
         <div class="flashcard-controls">
-          <button class="btn-secondary" id="btn-fc-prev">Previous Card</button>
+          <button class="btn-secondary" id="btn-fc-prev">← Previous</button>
           <button class="btn-primary" id="btn-fc-flip">Flip Card</button>
-          <button class="btn-secondary" id="btn-fc-next">Next Card</button>
+          <button class="btn-secondary" id="btn-fc-next">Next →</button>
         </div>
       </div>
     `;
 
     el.mainContent.innerHTML = html;
+    attachTopicContextHandlers(topic);
 
     const box = document.getElementById('flashcard-box');
     box?.addEventListener('click', () => {
@@ -1100,6 +1343,16 @@
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         state.flashcardFlipped = !state.flashcardFlipped;
+        renderFlashcards();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        state.flashcardIndex = (state.flashcardIndex - 1 + flashcards.length) % flashcards.length;
+        state.flashcardFlipped = false;
+        renderFlashcards();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        state.flashcardIndex = (state.flashcardIndex + 1) % flashcards.length;
+        state.flashcardFlipped = false;
         renderFlashcards();
       }
     });

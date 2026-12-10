@@ -81,14 +81,18 @@
           <button class="view-btn" data-view="practice">
             <span class="view-icon">✍️</span><span class="view-label">Practice MCQs</span>
           </button>
-          <button class="view-btn" data-view="exam">
-            <span class="view-icon">⏱️</span><span class="view-label">CBT Simulator</span>
-          </button>
           <button class="view-btn" data-view="matrix">
             <span class="view-icon">⚡</span><span class="view-label">Deprecated vs Modern</span>
           </button>
           <button class="view-btn" data-view="flashcards">
             <span class="view-icon">📇</span><span class="view-label">Flashcards</span>
+          </button>
+          <span class="view-divider" aria-hidden="true"></span>
+          <button class="view-btn view-btn-global" data-view="all-mcqs" title="Global Question Bank across all 47 topics">
+            <span class="view-icon">📚</span><span class="view-label">Overall MCQs</span>
+          </button>
+          <button class="view-btn view-btn-global" data-view="exam" title="Global 100-Question Timed CBT Simulator">
+            <span class="view-icon">⏱️</span><span class="view-label">CBT Simulator</span>
           </button>
         </nav>
       </header>
@@ -103,6 +107,7 @@
   <!-- Data Scripts (Loaded Locally, Offline Ready) -->
   <script src="data/topics_data.js"></script>
   <script src="data/questions_data.js"></script>
+  <script src="data/topic_extras_data.js"></script>
   <script src="js/mindmaps.js"></script>
   <script src="js/app.js"></script>
 </body>
