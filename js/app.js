@@ -287,11 +287,11 @@
     let html = `
       <div class="topic-header-card">
         <div class="topic-meta">
-          <span class="tag-section">${topic.section}</span>
-          ${topic.module ? `<span class="tag-section">${topic.module}</span>` : ''}
+          <span class="tag-section">${formatInlineRichText(topic.section)}</span>
+          ${topic.module ? `<span class="tag-section">${formatInlineRichText(topic.module)}</span>` : ''}
         </div>
-        <h1 class="topic-title">${topic.title}</h1>
-        ${topic.subtitle ? `<div class="topic-subtitle">${topic.subtitle}</div>` : ''}
+        <h1 class="topic-title">${formatInlineRichText(topic.title)}</h1>
+        ${topic.subtitle ? `<div class="topic-subtitle">${formatInlineRichText(topic.subtitle)}</div>` : ''}
         
         <div class="topic-header-actions">
           <button class="btn-primary" id="btn-practice-this-topic">
@@ -310,7 +310,7 @@
             <span>📜</span> ORIGINAL MANUAL PARAS &amp; STATUTORY CODES
           </div>
           <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.88rem; color: var(--text-primary); line-height: 1.6;">
-            ${topic.statutory_paras_and_rules.map(p => `<li><strong>${p}</strong></li>`).join('')}
+            ${topic.statutory_paras_and_rules.map(p => `<li><strong>${formatInlineRichText(p)}</strong></li>`).join('')}
           </ul>
         </div>
       ` : ''}
@@ -324,16 +324,16 @@
           <div class="responsive-grid-240" style="font-size: 0.88rem; margin-bottom: 0.75rem;">
             <div style="background: var(--bg-tertiary); padding: 0.75rem; border-radius: 6px;">
               <span style="color: var(--text-muted); display: block; font-size: 0.75rem; text-transform: uppercase;">Origin / Founding Year</span>
-              <strong style="color: var(--text-primary);">${topic.roots_and_evolution.origin_year || 'N/A'}</strong>
+              <strong style="color: var(--text-primary);">${formatInlineRichText(topic.roots_and_evolution.origin_year || 'N/A')}</strong>
             </div>
             <div style="background: var(--bg-tertiary); padding: 0.75rem; border-radius: 6px;">
               <span style="color: var(--text-muted); display: block; font-size: 0.75rem; text-transform: uppercase;">Key Pioneers &amp; Architects</span>
-              <strong style="color: var(--text-primary);">${topic.roots_and_evolution.key_persons || 'N/A'}</strong>
+              <strong style="color: var(--text-primary);">${formatInlineRichText(topic.roots_and_evolution.key_persons || 'N/A')}</strong>
             </div>
             ${topic.roots_and_evolution.statistics ? `
               <div style="background: var(--bg-tertiary); padding: 0.75rem; border-radius: 6px; grid-column: 1 / -1;">
                 <span style="color: var(--text-muted); display: block; font-size: 0.75rem; text-transform: uppercase;">Scale &amp; Benchmark Statistics</span>
-                <span style="color: var(--text-primary);">${topic.roots_and_evolution.statistics}</span>
+                <span style="color: var(--text-primary);">${formatInlineRichText(topic.roots_and_evolution.statistics)}</span>
               </div>
             ` : ''}
           </div>
@@ -341,7 +341,7 @@
             <div style="margin-top: 0.5rem;">
               <span style="color: var(--text-muted); font-size: 0.8rem; font-weight: 600; text-transform: uppercase;">Chronological Milestones:</span>
               <ul style="margin: 0.4rem 0 0 1.25rem; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">
-                ${topic.roots_and_evolution.milestones.map(m => `<li>${m}</li>`).join('')}
+                ${topic.roots_and_evolution.milestones.map(m => `<li>${formatInlineRichText(m)}</li>`).join('')}
               </ul>
             </div>
           ` : ''}
@@ -397,16 +397,16 @@
               <tbody>
                 ${topic.syllabus_links_audit.map(item => `
                   <tr>
-                    <td style="padding: 0.6rem; border: 1px solid var(--border); font-weight: 600;">${item.syllabus_topic}</td>
-                    <td style="padding: 0.6rem; border: 1px solid var(--border); font-family: var(--mono); font-size: 0.78rem; color: var(--text-muted);">${item.syllabus_url}</td>
+                    <td style="padding: 0.6rem; border: 1px solid var(--border); font-weight: 600;">${formatInlineRichText(item.syllabus_topic)}</td>
+                    <td style="padding: 0.6rem; border: 1px solid var(--border); font-family: var(--mono); font-size: 0.78rem; color: var(--text-muted);">${escapeHtml(item.syllabus_url)}</td>
                     <td style="padding: 0.6rem; border: 1px solid var(--border);">
                       <span style="display: inline-block; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.72rem; font-weight: 700; background: ${
                         item.status.includes('DEFUNCT') || item.status.includes('SHUT DOWN') ? 'rgba(239, 68, 68, 0.15); color: var(--danger);' :
                         item.status.includes('Acquired') || item.status.includes('Retired') ? 'rgba(245, 158, 11, 0.15); color: var(--warning);' :
                         'rgba(16, 185, 129, 0.15); color: var(--success);'
-                      }">${item.status}</span>
+                      }">${escapeHtml(item.status)}</span>
                     </td>
-                    <td style="padding: 0.6rem; border: 1px solid var(--border); color: var(--text-secondary);">${item.audit_analysis}</td>
+                    <td style="padding: 0.6rem; border: 1px solid var(--border); color: var(--text-secondary);">${formatInlineRichText(item.audit_analysis)}</td>
                     <td style="padding: 0.6rem; border: 1px solid var(--border);">
                       <a href="${item.modern_replacement_url}" target="_blank" rel="noopener noreferrer" style="color: var(--accent); text-decoration: underline; font-weight: 600;">Open Active Portal ↗</a>
                     </td>
@@ -425,9 +425,9 @@
             <span>⚠️ DEPRECATED / LEGACY vs MODERN STANDARD EVALUATION</span>
           </div>
           <div style="font-size:0.9rem;">
-            <strong>Legacy / Deprecated:</strong> ${topic.deprecated_vs_modern.deprecated_practice}<br>
-            <strong>Modern Enterprise Standard:</strong> ${topic.deprecated_vs_modern.modern_practice}<br>
-            <span style="color:var(--text-secondary);font-size:0.85rem;margin-top:0.3rem;display:block;">${topic.deprecated_vs_modern.transition_notes || ''}</span>
+            <strong>Legacy / Deprecated:</strong> ${formatInlineRichText(topic.deprecated_vs_modern.deprecated_practice)}<br>
+            <strong>Modern Enterprise Standard:</strong> ${formatInlineRichText(topic.deprecated_vs_modern.modern_practice)}<br>
+            <span style="color:var(--text-secondary);font-size:0.85rem;margin-top:0.3rem;display:block;">${formatInlineRichText(topic.deprecated_vs_modern.transition_notes || '')}</span>
           </div>
         </div>
       ` : ''}
@@ -439,7 +439,7 @@
             OFFICIAL RAILWAY &amp; STATUTORY REFERENCES
           </div>
           <ul style="padding-left:1.25rem;font-size:0.88rem;color:var(--text-secondary);">
-            ${topic.official_references.map(r => `<li>${r}</li>`).join('')}
+            ${topic.official_references.map(r => `<li>${formatInlineRichText(r)}</li>`).join('')}
           </ul>
         </div>
       ` : ''}
@@ -448,7 +448,7 @@
       <div style="margin: 1.5rem 0;">
         <h3 style="font-size: 1.1rem; color: var(--accent); margin-bottom: 0.75rem;">Core Concepts &amp; Statutory Rules</h3>
         <div class="concepts-grid">
-          ${topic.key_concepts.map(c => `<div class="concept-chip">${c}</div>`).join('')}
+          ${topic.key_concepts.map(c => `<div class="concept-chip">${formatInlineRichText(c)}</div>`).join('')}
         </div>
       </div>
 
@@ -534,7 +534,7 @@
             <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; font-size: 0.88rem;">
               <strong style="color: var(--accent); display: block; margin-bottom: 0.4rem;">Architectural Breakdown &amp; Exam Notes:</strong>
               <ul style="padding-left: 1.25rem; color: var(--text-secondary);">
-                ${map.details.map(d => `<li>${d}</li>`).join('')}
+                ${map.details.map(d => `<li>${formatInlineRichText(d)}</li>`).join('')}
               </ul>
             </div>
           ` : ''}
@@ -593,7 +593,7 @@
             <span class="q-badge">${q.id} &bull; ${q.page}</span>
             <span style="font-size:0.75rem; color:var(--text-muted);">${q.section}</span>
           </div>
-          <div class="q-text">${idx + 1}. ${escapeHtml(q.question)}</div>
+          <div class="q-text">${idx + 1}. ${formatInlineRichText(q.question)}</div>
           <div class="options-grid">
             ${q.options.map((opt, optIdx) => {
               let optClass = '';
@@ -605,7 +605,7 @@
               }
               return `
                 <button class="option-btn ${optClass}" data-qid="${q.id}" data-opt="${optIdx}" ${isAnswered ? 'disabled' : ''}>
-                  <strong>${String.fromCharCode(65 + optIdx)}.</strong> ${escapeHtml(opt)}
+                  <strong>${String.fromCharCode(65 + optIdx)}.</strong> <span class="option-text">${formatInlineRichText(opt)}</span>
                 </button>
               `;
             }).join('')}
@@ -613,7 +613,7 @@
           ${isAnswered ? `
             <div class="q-explanation">
               <strong>${userSelected === q.answer ? '✓ Correct Answer!' : '✗ Incorrect!'}</strong><br>
-              ${escapeHtml(q.explanation)}
+              ${formatInlineRichText(q.explanation)}
             </div>
           ` : ''}
         </div>
@@ -738,13 +738,13 @@
           </div>
 
           <div style="font-size: clamp(1rem, 1.8vw, 1.15rem); font-weight: 600; color: var(--text-primary); margin-bottom: 1.35rem; line-height: 1.55;">
-            ${escapeHtml(currentQ.question)}
+            ${formatInlineRichText(currentQ.question)}
           </div>
 
           <div class="options-grid" style="margin-bottom: 1.75rem;">
             ${currentQ.options.map((opt, optIdx) => `
               <button class="option-btn ${userSelected === optIdx ? 'selected-correct' : ''}" data-opt="${optIdx}">
-                <strong>${String.fromCharCode(65 + optIdx)}.</strong> ${escapeHtml(opt)}
+                <strong>${String.fromCharCode(65 + optIdx)}.</strong> <span class="option-text">${formatInlineRichText(opt)}</span>
               </button>
             `).join('')}
           </div>
@@ -924,7 +924,7 @@
               ${!wasAttempted ? 'UNATTEMPTED (0 Marks)' : isCorrect ? '+1.0 MARKS' : '-0.33 MARKS'}
             </span>
           </div>
-          <div class="q-text">${escapeHtml(q.question)}</div>
+          <div class="q-text">${formatInlineRichText(q.question)}</div>
           <div class="options-grid">
             ${q.options.map((opt, optIdx) => {
               let optClass = '';
@@ -932,13 +932,13 @@
               if (userAns === optIdx && optIdx !== q.answer) optClass = 'selected-wrong';
               return `
                 <div class="option-btn ${optClass}" style="cursor: default;">
-                  <strong>${String.fromCharCode(65 + optIdx)}.</strong> ${escapeHtml(opt)}
+                  <strong>${String.fromCharCode(65 + optIdx)}.</strong> <span class="option-text">${formatInlineRichText(opt)}</span>
                 </div>
               `;
             }).join('')}
           </div>
           <div class="q-explanation">
-            <strong>Explanation:</strong> ${escapeHtml(q.explanation)}
+            <strong>Explanation:</strong> ${formatInlineRichText(q.explanation)}
           </div>
         </div>
       `;
@@ -1074,7 +1074,7 @@
 
         <div id="flashcard-box" class="flashcard-box" role="button" tabindex="0" aria-label="Flip flashcard">
           <div style="font-size: clamp(1.05rem, 2.2vw, 1.25rem); font-weight: 600; color: ${state.flashcardFlipped ? 'var(--success)' : 'var(--text-primary)'};">
-            ${state.flashcardFlipped ? card.a : card.q}
+            ${formatInlineRichText(state.flashcardFlipped ? card.a : card.q)}
             <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 1rem; font-weight: normal;">
               ${state.flashcardFlipped ? '(Tap / Click to see Question)' : '(Tap / Click to reveal Answer)'}
             </div>
@@ -1130,12 +1130,280 @@
       .replace(/>/g, '&gt;');
   }
 
+  // --- OFFLINE LATEX MATH RENDERER ---
+  const LATEX_SYMBOLS = {
+    alpha: 'α',
+    Omega: 'Ω',
+    Theta: 'Θ',
+    sigma: 'σ',
+    pi: 'π',
+    bowtie: '⋈',
+    infty: '∞',
+    le: '≤',
+    ge: '≥',
+    ne: '≠',
+    approx: '≈',
+    times: '×',
+    cdot: '·',
+    oplus: '⊕',
+    in: '∈',
+    implies: '⟹',
+    to: '→',
+    cup: '∪',
+    cap: '∩',
+    div: '÷',
+    lfloor: '⌊',
+    rfloor: '⌋',
+    sum: '∑'
+  };
+
+  const LATEX_FUNCTIONS = new Set(['log', 'max', 'deg']);
+
+  function renderLatexToHtml(tex, isDisplay) {
+    const src = String(tex || '').trim();
+    let pos = 0;
+
+    function skipWhitespace() {
+      while (pos < src.length && /\s/.test(src[pos])) pos++;
+    }
+
+    function readBracedRaw() {
+      skipWhitespace();
+      if (src[pos] !== '{') return readAtomRaw();
+      pos++; // skip '{'
+      let depth = 1;
+      let out = '';
+      while (pos < src.length && depth > 0) {
+        const ch = src[pos++];
+        if (ch === '\\' && pos < src.length) {
+          const next = src[pos++];
+          if (next === '%' || next === '{' || next === '}') {
+            out += next;
+          } else {
+            out += '\\' + next;
+          }
+        } else if (ch === '{') {
+          depth++;
+          out += ch;
+        } else if (ch === '}') {
+          depth--;
+          if (depth > 0) out += ch;
+        } else {
+          out += ch;
+        }
+      }
+      return out;
+    }
+
+    function readAtomRaw() {
+      skipWhitespace();
+      if (pos >= src.length) return '';
+      if (src[pos] === '\\') {
+        pos++;
+        if (pos < src.length && /[a-zA-Z]/.test(src[pos])) {
+          let name = '';
+          while (pos < src.length && /[a-zA-Z]/.test(src[pos])) name += src[pos++];
+          return '\\' + name;
+        }
+        return pos < src.length ? src[pos++] : '';
+      }
+      return src[pos++];
+    }
+
+    function parseArg() {
+      skipWhitespace();
+      if (pos >= src.length) return '';
+      if (src[pos] === '{') {
+        pos++;
+        return parseSequence('}');
+      }
+      return parsePrimary();
+    }
+
+    function parsePrimary() {
+      if (pos >= src.length) return '';
+      const ch = src[pos];
+
+      if (ch === '{') {
+        pos++;
+        return parseSequence('}');
+      }
+
+      if (ch === '\\') {
+        pos++;
+        if (pos >= src.length) return '';
+        if (!/[a-zA-Z]/.test(src[pos])) {
+          const sym = src[pos++];
+          return escapeHtml(sym);
+        }
+        let cmd = '';
+        while (pos < src.length && /[a-zA-Z]/.test(src[pos])) cmd += src[pos++];
+
+        if (cmd === 'text') {
+          const txt = readBracedRaw();
+          return `<span class="math-text">${escapeHtml(txt)}</span>`;
+        }
+        if (cmd === 'frac') {
+          const num = parseArg();
+          const den = parseArg();
+          return `<span class="math-frac"><span class="math-frac-num">${num}</span><span class="math-frac-den">${den}</span></span>`;
+        }
+        if (cmd === 'binom') {
+          const top = parseArg();
+          const bot = parseArg();
+          return `<span class="math-binom"><span class="math-paren">(</span><span class="math-binom-stack"><span>${top}</span><span>${bot}</span></span><span class="math-paren">)</span></span>`;
+        }
+        if (cmd === 'sqrt') {
+          const body = parseArg();
+          return `<span class="math-sqrt"><span class="math-sqrt-sign">√</span><span class="math-sqrt-body">${body}</span></span>`;
+        }
+        if (cmd === 'pmod') {
+          const modArg = parseArg();
+          return `<span class="math-fn"> (mod ${modArg})</span>`;
+        }
+        if (LATEX_FUNCTIONS.has(cmd)) {
+          return `<span class="math-fn">${cmd}</span>`;
+        }
+        if (cmd === 'sum') {
+          return { isSum: true };
+        }
+        if (Object.prototype.hasOwnProperty.call(LATEX_SYMBOLS, cmd)) {
+          return `<span class="math-op">${LATEX_SYMBOLS[cmd]}</span>`;
+        }
+        return escapeHtml(cmd);
+      }
+
+      if (/[a-zA-Z]/.test(ch)) {
+        let word = '';
+        while (pos < src.length && /[a-zA-Z]/.test(src[pos])) word += src[pos++];
+        if (word.length <= 2) {
+          return `<var class="math-var">${escapeHtml(word)}</var>`;
+        }
+        return `<span class="math-ident">${escapeHtml(word)}</span>`;
+      }
+
+      if (/[0-9]/.test(ch)) {
+        let num = '';
+        while (pos < src.length && /[0-9]/.test(src[pos])) num += src[pos++];
+        return escapeHtml(num);
+      }
+
+      pos++;
+      if (ch === '-') return '&minus;';
+      return escapeHtml(ch);
+    }
+
+    function parseAtomWithScripts() {
+      const base = parsePrimary();
+      let sub = null;
+      let sup = null;
+
+      while (true) {
+        const saved = pos;
+        skipWhitespace();
+        if (pos < src.length && (src[pos] === '_' || src[pos] === '^')) {
+          const kind = src[pos++];
+          const scriptHtml = parseArg();
+          if (kind === '_') sub = scriptHtml;
+          else sup = scriptHtml;
+        } else {
+          pos = saved;
+          break;
+        }
+      }
+
+      if (base && typeof base === 'object' && base.isSum) {
+        if (isDisplay && (sub !== null || sup !== null)) {
+          return `<span class="math-sum-display"><span class="math-sum-sup">${sup || ''}</span><span class="math-sum-sym">∑</span><span class="math-sum-sub">${sub || ''}</span></span>`;
+        }
+        let html = '<span class="math-op">∑</span>';
+        if (sub !== null) html += `<sub>${sub}</sub>`;
+        if (sup !== null) html += `<sup>${sup}</sup>`;
+        return html;
+      }
+
+      let html = base;
+      if (sub !== null) html += `<sub>${sub}</sub>`;
+      if (sup !== null) html += `<sup>${sup}</sup>`;
+      return html;
+    }
+
+    function parseSequence(stopChar) {
+      let out = '';
+      while (pos < src.length) {
+        if (stopChar && src[pos] === stopChar) {
+          pos++;
+          break;
+        }
+        if (/\s/.test(src[pos])) {
+          while (pos < src.length && /\s/.test(src[pos])) pos++;
+          if (out && pos < src.length && src[pos] !== stopChar) {
+            out += ' ';
+          }
+          continue;
+        }
+        out += parseAtomWithScripts();
+      }
+      return out;
+    }
+
+    const rendered = parseSequence(null);
+    return isDisplay
+      ? `<div class="math-block">${rendered}</div>`
+      : `<span class="math-inline">${rendered}</span>`;
+  }
+
+  function extractAndRenderMath(text, store, prefix) {
+    let out = text;
+    // Preserve Excel-style absolute cell references (e.g. $A$1) as literal text
+    out = out.replace(/\$[A-Za-z]+\$\d+/g, (match) => {
+      const idx = store.length;
+      store.push(escapeHtml(match));
+      return `${prefix}${idx}@@`;
+    });
+    // Display math $$...$$
+    out = out.replace(/\$\$([\s\S]*?)\$\$/g, (_, tex) => {
+      const idx = store.length;
+      store.push(renderLatexToHtml(tex, true));
+      return `${prefix}${idx}@@`;
+    });
+    // Inline math $...$
+    out = out.replace(/\$([^$\n]+)\$/g, (_, tex) => {
+      const idx = store.length;
+      store.push(renderLatexToHtml(tex, false));
+      return `${prefix}${idx}@@`;
+    });
+    return out;
+  }
+
+  // --- INLINE RICH TEXT HELPER (Inline Code + Math + Safe HTML Escape) ---
+  function formatInlineRichText(str) {
+    if (str === null || str === undefined) return '';
+    let res = String(str);
+
+    const inlineCodes = [];
+    res = res.replace(/`([^`]+)`/g, (_, code) => {
+      const idx = inlineCodes.length;
+      inlineCodes.push(`<code class="inline-code">${escapeHtml(code)}</code>`);
+      return `@@INLINE_CODE_${idx}@@`;
+    });
+
+    const mathItems = [];
+    res = extractAndRenderMath(res, mathItems, '@@MATH_ITEM_');
+
+    res = escapeHtml(res);
+
+    res = res.replace(/@@MATH_ITEM_(\d+)@@/g, (_, idx) => mathItems[idx]);
+    res = res.replace(/@@INLINE_CODE_(\d+)@@/g, (_, idx) => inlineCodes[idx]);
+    return res;
+  }
+
   // --- ADVANCED MARKDOWN FORMATTER HELPER ---
   function formatMarkdown(md) {
     if (!md) return '';
     let res = md;
 
-    // Extract fenced code blocks first so markdown/HTML rules don't corrupt diagrams or code
+    // Extract fenced code blocks first so markdown/HTML/math rules don't corrupt diagrams or code
     const codeBlocks = [];
     res = res.replace(/```([a-z]*)\n([\s\S]*?)```/g, (_, lang, body) => {
       const idx = codeBlocks.length;
@@ -1143,13 +1411,17 @@
       return `@@CODE_BLOCK_${idx}@@`;
     });
 
-    // Extract inline code before HTML/markdown replacements
+    // Extract inline code before HTML/markdown/math replacements
     const inlineCodes = [];
     res = res.replace(/`([^`]+)`/g, (_, code) => {
       const idx = inlineCodes.length;
-      inlineCodes.push(`<code style="background:var(--bg-tertiary);padding:0.15rem 0.4rem;border-radius:4px;color:var(--accent);font-family:var(--mono);font-size:0.88em;">${escapeHtml(code)}</code>`);
+      inlineCodes.push(`<code class="inline-code">${escapeHtml(code)}</code>`);
       return `@@INLINE_CODE_${idx}@@`;
     });
+
+    // Extract and render math expressions before markdown transformations
+    const mathItems = [];
+    res = extractAndRenderMath(res, mathItems, '@@MATH_ITEM_');
 
     // Headers
     res = res.replace(/^#### (.*$)/gim, '<h4 style="color:var(--text-primary);margin:1.2rem 0 0.5rem;font-size:1rem;">$1</h4>');
@@ -1204,7 +1476,8 @@
     // Paragraph breaks
     res = res.replace(/\n\n/g, '<br><br>');
 
-    // Restore inline code and fenced code blocks
+    // Restore math, inline code, and fenced code blocks
+    res = res.replace(/@@MATH_ITEM_(\d+)@@/g, (_, idx) => mathItems[idx]);
     res = res.replace(/@@INLINE_CODE_(\d+)@@/g, (_, idx) => inlineCodes[idx]);
     res = res.replace(/@@CODE_BLOCK_(\d+)@@/g, (_, idx) => codeBlocks[idx]);
     return res;

@@ -10917,7 +10917,7 @@ window.AEDPM_QUESTIONS = [
       "The number of cache line evictions per second"
     ],
     "answer": 1,
-    "explanation": "Hit ratio is $H = \text{Hits} / (\text{Hits} + \text{Misses})$, measuring cache effectiveness.",
+    "explanation": "Hit ratio is $H = \\text{Hits} / (\\text{Hits} + \\text{Misses})$, measuring cache effectiveness.",
     "is_deprecated": false
   },
   {
@@ -11223,7 +11223,7 @@ window.AEDPM_QUESTIONS = [
       "64 KB"
     ],
     "answer": 1,
-    "explanation": "$2^{32} \text{ bytes} = 4,294,967,296 \text{ bytes} = 4 \text{ GB}$.",
+    "explanation": "$2^{32} \\text{ bytes} = 4,294,967,296 \\text{ bytes} = 4 \\text{ GB}$.",
     "is_deprecated": false
   },
   {
@@ -11240,7 +11240,7 @@ window.AEDPM_QUESTIONS = [
       "64 Petabytes"
     ],
     "answer": 0,
-    "explanation": "A 64-bit address bus can theoretically address $2^{64} \text{ bytes} = 16 \text{ Exabytes}$.",
+    "explanation": "A 64-bit address bus can theoretically address $2^{64} \\text{ bytes} = 16 \\text{ Exabytes}$.",
     "is_deprecated": false
   },
   {
@@ -11274,7 +11274,7 @@ window.AEDPM_QUESTIONS = [
       "81"
     ],
     "answer": 0,
-    "explanation": "$7 \times 8^1 + 3 \times 8^0 = 56 + 3 = 59$.",
+    "explanation": "$7 \\times 8^1 + 3 \\times 8^0 = 56 + 3 = 59$.",
     "is_deprecated": false
   },
   {
@@ -12464,7 +12464,7 @@ window.AEDPM_QUESTIONS = [
       "Matrix: $O(V)$, List: $O(E^2)$"
     ],
     "answer": 0,
-    "explanation": "An Adjacency Matrix requires a $V \times V$ table ($O(V^2)$ space), whereas an Adjacency List stores only actual edges ($O(V + E)$ space).",
+    "explanation": "An Adjacency Matrix requires a $V \\times V$ table ($O(V^2)$ space), whereas an Adjacency List stores only actual edges ($O(V + E)$ space).",
     "is_deprecated": false
   },
   {
@@ -12575,15 +12575,15 @@ window.AEDPM_QUESTIONS = [
     "module": "Module 1",
     "section": "Technical Subject",
     "page": "Page 4",
-    "question": "In a Hash Table, what is the 'Load Factor' ($\u0007lpha$)?",
+    "question": "In a Hash Table, what is the 'Load Factor' ($\\alpha$)?",
     "options": [
       "The weight of the server chassis",
-      "The ratio of stored elements $n$ to the total number of hash table buckets $m$ ($\u0007lpha = n/m$)",
+      "The ratio of stored elements $n$ to the total number of hash table buckets $m$ ($\\alpha = n/m$)",
       "The percentage of CPU memory consumed",
       "The number of deleted items"
     ],
     "answer": 1,
-    "explanation": "Load factor $\u0007lpha = n / m$ measures how full a hash table is, dictating when dynamic resizing (rehashing) should occur.",
+    "explanation": "Load factor $\\alpha = n / m$ measures how full a hash table is, dictating when dynamic resizing (rehashing) should occur.",
     "is_deprecated": false
   },
   {
@@ -12779,7 +12779,7 @@ window.AEDPM_QUESTIONS = [
     "module": "Module 1",
     "section": "Technical Subject",
     "page": "Page 4",
-    "question": "What is the time complexity of the standard Matrix Multiplication algorithm multiplying two $n \times n$ matrices using 3 nested loops?",
+    "question": "What is the time complexity of the standard Matrix Multiplication algorithm multiplying two $n \\times n$ matrices using 3 nested loops?",
     "options": [
       "$O(n)$",
       "$O(n^2)$",
@@ -12804,7 +12804,7 @@ window.AEDPM_QUESTIONS = [
       "$O(n \\log n)$"
     ],
     "answer": 1,
-    "explanation": "Strassen's divide-and-conquer algorithm reduces recursive sub-multiplications from 8 to 7, achieving $O(n^{\\log_2 7}) \u0007pprox O(n^{2.807})$ time.",
+    "explanation": "Strassen's divide-and-conquer algorithm reduces recursive sub-multiplications from 8 to 7, achieving $O(n^{\\log_2 7}) \\approx O(n^{2.807})$ time.",
     "is_deprecated": false
   },
   {
@@ -13121,13 +13121,13 @@ window.AEDPM_QUESTIONS = [
     "page": "Page 4",
     "question": "In a complete binary tree with $N$ nodes stored in an array (1-indexed), where are the leaf nodes located?",
     "options": [
-      "Indices from $\\lfloor N/2 \rfloor + 1$ to $N$",
-      "Indices from 1 to $\\lfloor N/2 \rfloor$",
+      "Indices from $\\lfloor N/2 \\rfloor + 1$ to $N$",
+      "Indices from 1 to $\\lfloor N/2 \\rfloor$",
       "Index $N$ only",
       "Index 1 only"
     ],
     "answer": 0,
-    "explanation": "In a 1-indexed binary heap array, indices $\\lfloor N/2 \rfloor + 1$ to $N$ correspond strictly to leaf nodes.",
+    "explanation": "In a 1-indexed binary heap array, indices $\\lfloor N/2 \\rfloor + 1$ to $N$ correspond strictly to leaf nodes.",
     "is_deprecated": false
   },
   {
@@ -13144,7 +13144,7 @@ window.AEDPM_QUESTIONS = [
       "$2V$"
     ],
     "answer": 1,
-    "explanation": "A simple undirected graph has at most $\binom{V}{2} = V(V - 1) / 2$ edges.",
+    "explanation": "A simple undirected graph has at most $\\binom{V}{2} = V(V - 1) / 2$ edges.",
     "is_deprecated": false
   },
   {
@@ -13238,7 +13238,7 @@ window.AEDPM_QUESTIONS = [
     "module": "Module 1",
     "section": "Technical Subject",
     "page": "Page 4",
-    "question": "In a disjoint-set data structure (Union-Find), what two optimizations bring the amortized time per operation to nearly $O(1)$ ($O(\u0007lpha(n))$)?",
+    "question": "In a disjoint-set data structure (Union-Find), what two optimizations bring the amortized time per operation to nearly $O(1)$ ($O(\\alpha(n))$)?",
     "options": [
       "Union by Rank/Size and Path Compression",
       "Binary Search and Hashing",
@@ -13246,7 +13246,7 @@ window.AEDPM_QUESTIONS = [
       "Dynamic Memory and Spooling"
     ],
     "answer": 0,
-    "explanation": "Combining Union by Rank with Path Compression yields an amortized time complexity of $O(\u0007lpha(n))$, where $\u0007lpha$ is the inverse Ackermann function.",
+    "explanation": "Combining Union by Rank with Path Compression yields an amortized time complexity of $O(\\alpha(n))$, where $\\alpha$ is the inverse Ackermann function.",
     "is_deprecated": false
   },
   {
@@ -13255,15 +13255,15 @@ window.AEDPM_QUESTIONS = [
     "module": "Module 1",
     "section": "Technical Subject",
     "page": "Page 4",
-    "question": "What is the inverse Ackermann function $\u0007lpha(n)$ for all practically conceivable values of $n$?",
+    "question": "What is the inverse Ackermann function $\\alpha(n)$ for all practically conceivable values of $n$?",
     "options": [
-      "$\u0007lpha(n) \\le 4$ or 5",
-      "$\u0007lpha(n) = n$",
-      "$\u0007lpha(n) = \\log n$",
-      "$\u0007lpha(n) = \\sqrt{n}$"
+      "$\\alpha(n) \\le 4$ or 5",
+      "$\\alpha(n) = n$",
+      "$\\alpha(n) = \\log n$",
+      "$\\alpha(n) = \\sqrt{n}$"
     ],
     "answer": 0,
-    "explanation": "The inverse Ackermann function grows exceptionally slowly; $\u0007lpha(n) \\le 4$ for any $n$ up to the number of atoms in the universe.",
+    "explanation": "The inverse Ackermann function grows exceptionally slowly; $\\alpha(n) \\le 4$ for any $n$ up to the number of atoms in the universe.",
     "is_deprecated": false
   },
   {
@@ -13291,13 +13291,13 @@ window.AEDPM_QUESTIONS = [
     "page": "Page 4",
     "question": "What is the height of a complete binary tree with $N$ nodes?",
     "options": [
-      "$\\lfloor \\log_2 N \rfloor$",
+      "$\\lfloor \\log_2 N \\rfloor$",
       "$N$",
       "$N/2$",
       "$2^N$"
     ],
     "answer": 0,
-    "explanation": "A complete binary tree with $N$ nodes has height $\\lfloor \\log_2 N \rfloor$, ensuring balanced structure.",
+    "explanation": "A complete binary tree with $N$ nodes has height $\\lfloor \\log_2 N \\rfloor$, ensuring balanced structure.",
     "is_deprecated": false
   },
   {
@@ -13854,8 +13854,8 @@ window.AEDPM_QUESTIONS = [
     "options": [
       "Projection ($\\pi$)",
       "Selection ($\\sigma$)",
-      "Cartesian Product ($\times$)",
-      "Join ($\bowtie$)"
+      "Cartesian Product ($\\times$)",
+      "Join ($\\bowtie$)"
     ],
     "answer": 1,
     "explanation": "Selection ($\\sigma$) returns tuples from a relation that satisfy a given conditional predicate.",
@@ -13920,7 +13920,7 @@ window.AEDPM_QUESTIONS = [
     "page": "Page 5",
     "question": "What additional requirement distinguishes Boyce-Codd Normal Form (BCNF) from 3NF?",
     "options": [
-      "For every non-trivial functional dependency $X \to Y$, determinant $X$ must be a super key",
+      "For every non-trivial functional dependency $X \\to Y$, determinant $X$ must be a super key",
       "BCNF allows multi-valued dependencies",
       "BCNF prohibits composite primary keys",
       "BCNF requires at least 4 tables"
@@ -18635,7 +18635,7 @@ window.AEDPM_QUESTIONS = [
       "24 days per year"
     ],
     "answer": 0,
-    "explanation": "At 99.9% uptime, allowable downtime across 365 days is $0.001 \times 8760 = 8.76 \text{ hours}$ annually.",
+    "explanation": "At 99.9% uptime, allowable downtime across 365 days is $0.001 \\times 8760 = 8.76 \\text{ hours}$ annually.",
     "is_deprecated": false
   },
   {
@@ -18703,7 +18703,7 @@ window.AEDPM_QUESTIONS = [
       "A measure of network cable impedance"
     ],
     "answer": 0,
-    "explanation": "Apdex score $= (\text{Satisfied} + \text{Tolerating}/2) / \text{Total}$, providing a standardized metric of application user experience.",
+    "explanation": "Apdex score $= (\\text{Satisfied} + \\text{Tolerating}/2) / \\text{Total}$, providing a standardized metric of application user experience.",
     "is_deprecated": false
   },
   {
